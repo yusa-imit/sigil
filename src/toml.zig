@@ -54,10 +54,10 @@ pub const WriteValueError = writer.WriteValueError;
 pub const StringifyError = reflect.StringifyError || WriteValueError;
 
 comptime {
-    assert(@typeInfo(ParseValueError).error_set.?.len == 17);
-    assert(@typeInfo(ParseError).error_set.?.len == 25);
-    assert(@typeInfo(WriteValueError).error_set.?.len == 6);
-    assert(@typeInfo(StringifyError).error_set.?.len == 7);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 17);
+    assert(@typeInfo(ParseError).error_set.error_names.?.len == 25);
+    assert(@typeInfo(WriteValueError).error_set.error_names.?.len == 6);
+    assert(@typeInfo(StringifyError).error_set.error_names.?.len == 7);
 }
 
 /// Parses `input`, one TOML document, into `tree` and returns its root table, which is not

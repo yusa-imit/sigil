@@ -50,7 +50,7 @@ pub const ParseValueError = scanner.ScanError || BuildError || error{InputTooLar
 comptime {
     assert(@sizeOf(Value) == 32);
     assert(@sizeOf(Map.Entry) == 48);
-    assert(@typeInfo(ParseValueError).error_set.?.len == 15);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 15);
 }
 
 /// Parses `input`, one complete JSON document, into `tree` and returns its root. The root is

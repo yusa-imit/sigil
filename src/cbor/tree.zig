@@ -67,7 +67,7 @@ pub const ParseValueError = ScanError || BuildError || error{InputTooLarge};
 comptime {
     assert(@sizeOf(Value) == 32);
     assert(@sizeOf(Map.Entry) == 48);
-    assert(@typeInfo(ParseValueError).error_set.?.len == 17);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 17);
 }
 
 /// Parses `input`, exactly one CBOR item, into `tree` and returns its root. The root is not

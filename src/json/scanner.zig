@@ -113,7 +113,7 @@ pub const Scanner = struct {
             .offset = 0,
             .depth = 0,
             .depth_max = options.depth_max,
-            .containers = .initEmpty(),
+            .containers = .empty,
             .expect = .value,
         };
         assert(scanner.expect == .value);

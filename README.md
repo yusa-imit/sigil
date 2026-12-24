@@ -10,7 +10,7 @@ zoltraak의 JSON/JSONPath, silica의 JSON 타입, synod의 메시지 인코딩�
 
 [![CI](https://github.com/yusa-imit/sigil/workflows/CI/badge.svg)](https://github.com/yusa-imit/sigil/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Zig](https://img.shields.io/badge/zig-0.16.x-orange.svg)](https://ziglang.org)
+[![Zig](https://img.shields.io/badge/zig-0.17.x-orange.svg)](https://ziglang.org)
 
 ---
 

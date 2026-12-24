@@ -10,6 +10,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const dom = @import("../json/dom.zig");
 const patch = @import("patch.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 
@@ -246,7 +247,7 @@ test "patch: every PatchError variant is provoked" {
     try fails(doc, "{\"op\":\"remove\",\"path\":\"a\"}", error.InvalidPointer);
     try fails(doc, "{\"op\":\"add\",\"path\":\"/~2\",\"value\":1}", error.InvalidPointer);
     try fails(doc, "{\"op\":\"move\",\"from\":\"x\",\"path\":\"/z\"}", error.InvalidPointer);
-    const deep_path = "[{\"op\":\"remove\",\"path\":\"" ++ ("/a" ** (nesting_max + 1)) ++ "\"}]";
+    const deep_path = "[{\"op\":\"remove\",\"path\":\"" ++ repeat("/a", nesting_max + 1) ++ "\"}]";
     try expect_error(doc, deep_path, error.TooDeep);
     // PathNotFound: missing key, scalar parent, malformed index, `-` where a node is needed.
     try fails(doc, "{\"op\":\"remove\",\"path\":\"/zzz\"}", error.PathNotFound);
@@ -556,7 +557,7 @@ test "patch: u32 index boundary, 129-segment from, escapes mid-path, prefix dire
 
     try fails(doc, "{\"op\":\"add\",\"path\":\"/n/4294967296\",\"value\":1}", error.PathNotFound);
     const deep_from = "[{\"op\":\"copy\",\"path\":\"/n\",\"from\":\"" ++
-        ("/a" ** (nesting_max + 1)) ++ "\"}]";
+        repeat("/a", nesting_max + 1) ++ "\"}]";
     try expect_error(doc, deep_from, error.TooDeep);
     const grown = "{\"a/b\":{\"c\":[1,2,3]},\"n\":[0]}";
     try expect_patch(doc, "[{\"op\":\"add\",\"path\":\"/a~1b/c/-\",\"value\":3}]", grown);

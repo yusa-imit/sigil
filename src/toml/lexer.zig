@@ -100,7 +100,7 @@ pub const Lexer = struct {
 
     comptime {
         assert(@sizeOf(Lexer) <= 32);
-        assert(@typeInfo(State).@"enum".fields.len == 3);
+        assert(@typeInfo(State).@"enum".field_names.len == 3);
     }
 
     /// Starts lexing `input`. `InputTooLarge` when it is longer than `input_len_max`.
@@ -584,7 +584,7 @@ fn decode_escape(rest: []const u8, out: []u8, dst: *usize) usize {
             const unit = unicode_escape.parse_hex4(rest[2 + group ..][0..4]) catch unreachable;
             codepoint = (codepoint << 16) | unit;
         }
-        var encoded = [_]u8{0} ** 4;
+        var encoded: [4]u8 = @splat(0);
         // proof: the lexer rejected surrogates and values above U+10FFFF.
         const len = unicode_escape.encode(@intCast(codepoint), &encoded) catch unreachable;
         @memcpy(out[dst.*..][0..len], encoded[0..len]);

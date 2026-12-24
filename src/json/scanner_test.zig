@@ -3,6 +3,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const scanner = @import("scanner.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
@@ -162,8 +163,8 @@ test "scanner: a number is judged whole, never a valid prefix plus trailing data
 
 test "scanner: depth_max containers pass, one more is TooDeep at its bracket" {
     const depth: u16 = 128;
-    const open = "[" ** (depth + 1);
-    const close = "]" ** depth;
+    const open = repeat("[", depth + 1);
+    const close = repeat("]", depth);
     var out: [kinds_max]Kind = undefined;
     var diag = Diagnostics.init(0, 0, "", null);
 

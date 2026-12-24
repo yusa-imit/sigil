@@ -50,8 +50,8 @@ pub const WriteValueError = encoder.WriteValueError;
 pub const StringifyError = reflect.StringifyError || WriteValueError;
 
 comptime {
-    assert(@typeInfo(ParseValueError).error_set.?.len == 17);
-    assert(@typeInfo(WriteValueError).error_set.?.len == 5);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 17);
+    assert(@typeInfo(WriteValueError).error_set.error_names.?.len == 5);
 }
 
 /// Parses `input`, exactly one CBOR item, into `tree` and returns its root, which is not stored

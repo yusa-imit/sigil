@@ -264,7 +264,7 @@ test "facade: stringify writes nothing when the conversion fails" {
 }
 
 test "facade: the error sets are pinned" {
-    try expectEqual(@as(usize, 17), @typeInfo(cbor.ParseValueError).error_set.?.len);
-    try expectEqual(@as(usize, 5), @typeInfo(cbor.WriteValueError).error_set.?.len);
+    try expectEqual(@as(usize, 17), @typeInfo(cbor.ParseValueError).error_set.error_names.?.len);
+    try expectEqual(@as(usize, 5), @typeInfo(cbor.WriteValueError).error_set.error_names.?.len);
     try expect(!@hasDecl(cbor, "NotImplemented"));
 }

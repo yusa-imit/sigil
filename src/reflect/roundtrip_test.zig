@@ -229,8 +229,8 @@ fn gen(comptime T: type, rng: std.Random, arena: std.mem.Allocator) GenError!T {
         },
         .@"struct" => |info| {
             var result: T = undefined; // Every field is assigned below.
-            inline for (info.fields) |field| {
-                @field(result, field.name) = try gen(field.type, rng, arena);
+            inline for (info.field_names, info.field_types) |name, Field| {
+                @field(result, name) = try gen(Field, rng, arena);
             }
             return result;
         },
@@ -268,7 +268,7 @@ fn same(comptime T: type, a: T, b: T) bool {
     switch (@typeInfo(T)) {
         .bool, .int, .@"enum" => return a == b,
         .float => |info| {
-            const Bits = std.meta.Int(.unsigned, info.bits);
+            const Bits = @Int(.unsigned, info.bits);
             return @as(Bits, @bitCast(a)) == @as(Bits, @bitCast(b));
         },
         .optional => {
@@ -283,8 +283,8 @@ fn same(comptime T: type, a: T, b: T) bool {
             return true;
         },
         .@"struct" => |info| {
-            inline for (info.fields) |field| {
-                if (!same(field.type, @field(a, field.name), @field(b, field.name))) return false;
+            inline for (info.field_names, info.field_types) |name, Field| {
+                if (!same(Field, @field(a, name), @field(b, name))) return false;
             }
             return true;
         },
@@ -306,14 +306,14 @@ fn same(comptime T: type, a: T, b: T) bool {
 /// What the seeds actually produced: the generator must reach every branch of the matrix, or
 /// the property would pass vacuously.
 const Coverage = struct {
-    shape_tags: [4]u32 = .{0} ** 4,
-    value_tags: [value_tag_count]u32 = .{0} ** value_tag_count,
+    shape_tags: [4]u32 = @splat(0),
+    value_tags: [value_tag_count]u32 = @splat(0),
     optional_some: u32 = 0,
     optional_none: u32 = 0,
     deep: u32 = 0,
-    modes_seen: [3]u32 = .{0} ** 3,
+    modes_seen: [3]u32 = @splat(0),
 
-    const value_tag_count = @typeInfo(std.meta.Tag(Value)).@"enum".fields.len;
+    const value_tag_count = @typeInfo(std.meta.Tag(Value)).@"enum".field_names.len;
 
     fn tally(coverage: *Coverage, root: Root) void {
         assert(root.branches.len <= items_max);
@@ -335,9 +335,9 @@ const Coverage = struct {
     }
 
     fn tally_branch(coverage: *Coverage, branch: Branch) void {
-        coverage.shape_tags[@intFromEnum(std.meta.activeTag(branch.shape))] += 1;
-        coverage.value_tags[@intFromEnum(std.meta.activeTag(branch.free))] += 1;
-        coverage.modes_seen[@intFromEnum(branch.leaf.mode)] += 1;
+        coverage.shape_tags[@backingInt(std.meta.activeTag(branch.shape))] += 1;
+        coverage.value_tags[@backingInt(std.meta.activeTag(branch.free))] += 1;
+        coverage.modes_seen[@backingInt(branch.leaf.mode)] += 1;
         coverage.count_optional(branch.leaf.note != null);
     }
 

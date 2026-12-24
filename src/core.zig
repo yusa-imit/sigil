@@ -35,9 +35,9 @@ test "core: module compiles" {
 
 /// Whether the error set `E` declares an error called `name`.
 fn error_set_has(comptime E: type, comptime name: []const u8) bool {
-    const names = @typeInfo(E).error_set.?;
+    const names = @typeInfo(E).error_set.error_names.?;
     inline for (names) |entry| {
-        if (std.mem.eql(u8, entry.name, name)) return true;
+        if (std.mem.eql(u8, entry, name)) return true;
     }
     return false;
 }

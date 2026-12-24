@@ -89,27 +89,27 @@ pub fn find_wire(table: Table, wire_name: []const u8) ?u32 {
 
 /// The Zig field names of a struct, or the tag names of an enum or a tagged union.
 fn zig_names(comptime T: type) []const []const u8 {
-    const fields = switch (@typeInfo(T)) {
-        .@"struct" => |info| info.fields,
-        .@"enum" => |info| info.fields,
+    const field_names = switch (@typeInfo(T)) {
+        .@"struct" => |info| info.field_names,
+        .@"enum" => |info| info.field_names,
         .@"union" => |info| blk: {
             if (info.tag_type == null) {
                 @compileError("reflect: untagged union " ++ @typeName(T) ++ " is unsupported");
             }
-            break :blk info.fields;
+            break :blk info.field_names;
         },
         else => @compileError("reflect options: " ++ @typeName(T) ++ " is not a struct, " ++
             "enum or tagged union"),
     };
-    var names: [fields.len][]const u8 = undefined;
-    for (fields, 0..) |field, index| names[index] = field.name;
+    var names: [field_names.len][]const u8 = undefined;
+    for (field_names, 0..) |name, index| names[index] = name;
     const final = names;
     return &final;
 }
 
 fn has_default(comptime T: type, comptime index: usize) bool {
     return switch (@typeInfo(T)) {
-        .@"struct" => |info| info.fields[index].default_value_ptr != null,
+        .@"struct" => |info| info.field_attrs[index].default_value_ptr != null,
         else => false,
     };
 }
@@ -119,13 +119,13 @@ fn check_option_keys(comptime T: type, comptime options: anytype) void {
     if (info != .@"struct") {
         @compileError(@typeName(T) ++ ".sigil_options must be an anonymous struct");
     }
-    for (info.@"struct".fields) |field| {
-        const known = std.mem.eql(u8, field.name, "rename") or
-            std.mem.eql(u8, field.name, "rename_all") or
-            std.mem.eql(u8, field.name, "bytes") or
-            std.mem.eql(u8, field.name, "deny_unknown_fields");
+    for (info.@"struct".field_names) |key| {
+        const known = std.mem.eql(u8, key, "rename") or
+            std.mem.eql(u8, key, "rename_all") or
+            std.mem.eql(u8, key, "bytes") or
+            std.mem.eql(u8, key, "deny_unknown_fields");
         if (!known) {
-            @compileError(@typeName(T) ++ ".sigil_options: unknown option ." ++ field.name ++
+            @compileError(@typeName(T) ++ ".sigil_options: unknown option ." ++ key ++
                 " (expected rename, rename_all, bytes or deny_unknown_fields)");
         }
     }
@@ -170,16 +170,16 @@ fn check_rename_targets(
     if (info != .@"struct") {
         @compileError(@typeName(T) ++ ".sigil_options: rename must be an anonymous struct");
     }
-    for (info.@"struct".fields) |field| {
+    for (info.@"struct".field_names) |key| {
         const found = for (names) |name| {
-            if (std.mem.eql(u8, name, field.name)) break true;
+            if (std.mem.eql(u8, name, key)) break true;
         } else false;
         if (!found) {
-            @compileError(@typeName(T) ++ ".sigil_options: rename of ." ++ field.name ++
+            @compileError(@typeName(T) ++ ".sigil_options: rename of ." ++ key ++
                 ", which is not a field or tag of the type");
         }
-        if (rename_string(@field(rename, field.name)).len == 0) {
-            @compileError(@typeName(T) ++ ".sigil_options: rename of ." ++ field.name ++
+        if (rename_string(@field(rename, key)).len == 0) {
+            @compileError(@typeName(T) ++ ".sigil_options: rename of ." ++ key ++
                 " is empty");
         }
     }
@@ -201,8 +201,8 @@ fn check_bytes_targets(
     if (info != .@"struct" or !info.@"struct".is_tuple) {
         @compileError(@typeName(T) ++ ".sigil_options: bytes must be a tuple of field names");
     }
-    for (info.@"struct".fields, 0..) |field, index| {
-        const name = bytes_string(@field(list, field.name));
+    for (info.@"struct".field_names, 0..) |position, index| {
+        const name = bytes_string(@field(list, position));
         const found = for (names) |candidate| {
             if (std.mem.eql(u8, candidate, name)) break true;
         } else false;
@@ -214,8 +214,8 @@ fn check_bytes_targets(
             @compileError(@typeName(T) ++ ".sigil_options: bytes field ." ++ name ++
                 " must be []const u8 or ?[]const u8");
         }
-        for (info.@"struct".fields[0..index]) |earlier| {
-            if (std.mem.eql(u8, bytes_string(@field(list, earlier.name)), name)) {
+        for (info.@"struct".field_names[0..index]) |earlier| {
+            if (std.mem.eql(u8, bytes_string(@field(list, earlier)), name)) {
                 @compileError(@typeName(T) ++ ".sigil_options: bytes lists ." ++ name ++
                     " twice");
             }
@@ -245,8 +245,8 @@ pub fn bytes_capable(comptime T: type) bool {
 fn is_bytes(comptime T: type, comptime options: anytype, comptime name: []const u8) bool {
     if (@typeInfo(T) != .@"struct") return false;
     if (!@hasField(@TypeOf(options), "bytes")) return false;
-    inline for (@typeInfo(@TypeOf(options.bytes)).@"struct".fields) |field| {
-        if (std.mem.eql(u8, bytes_string(@field(options.bytes, field.name)), name)) return true;
+    inline for (@typeInfo(@TypeOf(options.bytes)).@"struct".field_names) |position| {
+        if (std.mem.eql(u8, bytes_string(@field(options.bytes, position)), name)) return true;
     }
     return false;
 }
@@ -538,5 +538,5 @@ const wide_names = blk: {
     for (&names, 0..) |*name, index| name.* = std.fmt.comptimePrint("f{d}", .{index});
     break :blk names;
 };
-const wide_types = [_]type{u8} ** 64;
-const wide_attrs = [_]std.builtin.Type.StructField.Attributes{.{}} ** 64;
+const wide_types: [64]type = @splat(u8);
+const wide_attrs: [64]std.builtin.Type.Struct.FieldAttributes = @splat(.{});

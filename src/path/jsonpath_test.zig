@@ -8,6 +8,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const jsonpath = @import("jsonpath.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
@@ -233,33 +234,33 @@ test "jsonpath compile: IntegerOutOfRange outside plus or minus 2^53 - 1" {
 }
 
 test "jsonpath compile: query length boundary" {
-    const fits = "$['" ++ ("a" ** 1019) ++ "']";
+    const fits = "$['" ++ repeat("a", 1019) ++ "']";
     comptime std.debug.assert(fits.len == jsonpath.query_len_max);
-    try expect_compiles(fits, "$['" ++ ("a" ** 1019) ++ "']");
+    try expect_compiles(fits, "$['" ++ repeat("a", 1019) ++ "']");
 
-    const over = "$['" ++ ("a" ** 1020) ++ "']";
+    const over = "$['" ++ repeat("a", 1020) ++ "']";
     comptime std.debug.assert(over.len == jsonpath.query_len_max + 1);
     try expect_fails(over, error.QueryTooLong, jsonpath.query_len_max + 1);
 }
 
 test "jsonpath compile: segment count boundary" {
-    const fits = "$" ++ (".a" ** jsonpath.segments_max);
-    try expect_compiles(fits, "$" ++ ("['a']" ** jsonpath.segments_max));
+    const fits = "$" ++ repeat(".a", jsonpath.segments_max);
+    try expect_compiles(fits, "$" ++ repeat("['a']", jsonpath.segments_max));
 
-    const over = "$" ++ (".a" ** (jsonpath.segments_max + 1));
+    const over = "$" ++ repeat(".a", jsonpath.segments_max + 1);
     try expect_fails(over, error.TooManySegments, 1 + 2 * jsonpath.segments_max + 1);
-    const descendant = "$" ++ ("..a" ** (jsonpath.segments_max + 1));
+    const descendant = "$" ++ repeat("..a", jsonpath.segments_max + 1);
     try expect_fails(descendant, error.TooManySegments, 1 + 3 * jsonpath.segments_max + 1);
 }
 
 test "jsonpath compile: selector count boundary spans the whole query" {
-    const list = "[" ++ ("*," ** (jsonpath.selectors_max - 1)) ++ "*]";
+    const list = "[" ++ repeat("*,", jsonpath.selectors_max - 1) ++ "*]";
     try expect_compiles("$" ++ list, "$" ++ list);
-    const over_list = "[" ++ ("*," ** jsonpath.selectors_max) ++ "*]";
+    const over_list = "[" ++ repeat("*,", jsonpath.selectors_max) ++ "*]";
     try expect_fails("$" ++ over_list, error.TooManySelectors, 3 + 2 * jsonpath.selectors_max);
 
-    const prefix = "$" ++ ("[*,*,*]" ** 21) ++ ".a";
-    try expect_compiles(prefix, "$" ++ ("[*,*,*]" ** 21) ++ "['a']");
+    const prefix = "$" ++ repeat("[*,*,*]", 21) ++ ".a";
+    try expect_compiles(prefix, "$" ++ repeat("[*,*,*]", 21) ++ "['a']");
     try expect_fails(prefix ++ ".b", error.TooManySelectors, prefix.len + 2);
 }
 

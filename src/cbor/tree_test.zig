@@ -107,7 +107,7 @@ fn field(value: Value, name: []const u8) !Value {
 
 /// `count` copies of `unit` followed by `tail`.
 fn repeated(comptime unit: u8, comptime count: u32, comptime tail: []const u8) []const u8 {
-    const joined = [_]u8{unit} ** count ++ tail[0..tail.len].*;
+    const joined = @as([count]u8, @splat(unit)) ++ tail[0..tail.len].*;
     return &joined;
 }
 
@@ -559,7 +559,7 @@ test "tree: every prefix of a mixed document is a typed error with an offset" {
 }
 
 test "tree: the variant set is pinned at 17" {
-    const variants = @typeInfo(ParseValueError).error_set.?;
+    const variants = @typeInfo(ParseValueError).error_set.error_names.?;
     try expectEqual(@as(usize, 17), variants.len);
 }
 
@@ -641,10 +641,10 @@ test "tree: the 17 variants are exactly the ADR 0006 section 8 set" {
         "InvalidTag",        "IntegerAboveMax", "IntegerBelowMin",   "TrailingBytes",
         "OutOfMemory",
     };
-    const variants = @typeInfo(ParseValueError).error_set.?;
+    const variants = @typeInfo(ParseValueError).error_set.error_names.?;
     for (expected) |name| {
         var found = false;
-        for (variants) |variant| found = found or std.mem.eql(u8, variant.name, name);
+        for (variants) |variant| found = found or std.mem.eql(u8, variant, name);
         try expect(found);
     }
 }
