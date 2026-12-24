@@ -10,6 +10,7 @@ const core = @import("../core.zig");
 const context_mod = @import("../reflect/context.zig");
 const scanner = @import("scanner.zig");
 const raw_eql_test = @import("raw_eql_test.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const assert = std.debug.assert;
 const testing = std.testing;
 
@@ -189,7 +190,7 @@ test "locate: depth_max containers are reachable and the next one is not" {
 }
 
 test "locate: nesting_max index segments reach the innermost scalar of nesting_max arrays" {
-    const text = ("[" ** nesting_max) ++ "1" ++ ("]" ** nesting_max);
+    const text = repeat("[", nesting_max) ++ "1" ++ repeat("]", nesting_max);
     var segments: [nesting_max]Segment = @splat(index(0));
     try testing.expectEqual(@as(u32, nesting_max), try locate_at(text, nesting_max, &segments));
     try testing.expectEqual(

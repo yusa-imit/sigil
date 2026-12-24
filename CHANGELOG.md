@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The required Zig version is 0.17.1 (`minimum_zig_version`), up from 0.16.0. The public API is
+  unchanged; a project still on Zig 0.16 stays on v0.6.0.
+
 ## [0.6.0] - 2026-11-05
 
 ### Added

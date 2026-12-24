@@ -86,7 +86,7 @@ fn expected_shape(byte: u8) Shape {
 }
 
 test "reader: every first byte 0x00-0xff reads the format-table shape; 0xc1 is reserved" {
-    var input = [_]u8{0} ** 33;
+    var input: [33]u8 = @splat(0);
     for (0..256) |value| {
         const byte: u8 = @intCast(value);
         input[0] = byte;
@@ -203,7 +203,7 @@ test "reader: every length form returns its payload" {
     try expectEqualStrings("\x01\x02\x03\x04", fixext4.item.ext.data);
     const fixext8 = try first(&.{ 0xd7, 0x01, 1, 2, 3, 4, 5, 6, 7, 8 });
     try expectEqual(@as(usize, 8), fixext8.item.ext.data.len);
-    const sixteen = [_]u8{ 0xd8, 0x01 } ++ [_]u8{0x7a} ** 16;
+    const sixteen = [_]u8{ 0xd8, 0x01 } ++ @as([16]u8, @splat(0x7a));
     const fixext16 = try first(&sixteen);
     try expectEqualStrings("zzzzzzzzzzzzzzzz", fixext16.item.ext.data);
 }

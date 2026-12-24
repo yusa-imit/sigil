@@ -4,6 +4,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const lexer_module = @import("lexer.zig");
 const scalar = @import("scalar.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
@@ -70,8 +71,8 @@ test "scalar: i64 boundaries are exact and one past is a typed error" {
     try expect_failure("0xFFFFFFFFFFFFFFFFF", error.IntegerAboveMax);
     try expect_int("0o777777777777777777777", std.math.maxInt(i64));
     try expect_failure("0o1000000000000000000000", error.IntegerAboveMax);
-    try expect_failure("0b1" ++ "0" ** 63, error.IntegerAboveMax);
-    try expect_int("0b" ++ "1" ** 63, std.math.maxInt(i64));
+    try expect_failure("0b1" ++ repeat("0", 63), error.IntegerAboveMax);
+    try expect_int("0b" ++ repeat("1", 63), std.math.maxInt(i64));
 }
 
 test "scalar: malformed integers are InvalidNumber" {
@@ -144,24 +145,24 @@ test "scalar: a bad radix digit wins over overflow" {
     try expect_failure("0xFFFFFFFFFFFFFFFFFg", error.InvalidNumber);
     try expect_failure("0x8000000000000000_", error.InvalidNumber);
     try expect_failure("0x8000000000000000__1", error.InvalidNumber);
-    try expect_failure("0b1" ++ "0" ** 70 ++ "2", error.InvalidNumber);
+    try expect_failure("0b1" ++ repeat("0", 70) ++ "2", error.InvalidNumber);
     try expect_failure("+_1", error.InvalidNumber);
     try expect_failure("1e+_5", error.InvalidNumber);
 }
 
 test "scalar: the underscore buffer edge is exactly number_text_max" {
-    const edge = "0." ++ "0_" ** 254 ++ "01";
+    const edge = "0." ++ repeat("0_", 254) ++ "01";
     try expectEqual(@as(usize, scalar.number_text_max), edge.len);
     try expect_float(edge, 1e-256);
     try expect_failure(edge ++ "0", error.InvalidNumber);
 }
 
 test "scalar: text longer than the underscore buffer" {
-    const digits = "1_" ++ "0_" ** 300 ++ "1";
+    const digits = "1_" ++ repeat("0_", 300) ++ "1";
     try expect(digits.len > scalar.number_text_max);
     try expect_failure(digits, error.InvalidNumber);
     // Without underscores no copy is needed, so a long float is fine.
-    const long_float = "0." ++ "0" ** 600 ++ "1";
+    const long_float = "0." ++ repeat("0", 600) ++ "1";
     try expect_float(long_float, 0.0);
 }
 

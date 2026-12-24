@@ -14,6 +14,7 @@ const ParseOptions = parser.ParseOptions;
 const ParseValueError = parser.ParseValueError;
 const ValueTree = core.ValueTree;
 const fixtures = @import("parser_fixtures.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const check_maps = fixtures.check_maps;
 const expect_failure = fixtures.expect_failure;
 const expect_failure_with = fixtures.expect_failure_with;
@@ -295,7 +296,7 @@ test "parser: a long multi-byte key is cut on a character boundary in the messag
     tree.init(std.testing.allocator);
     defer tree.deinit();
 
-    const key = "\"" ++ "é" ** 30 ++ "\"";
+    const key = "\"" ++ repeat("é", 30) ++ "\"";
     var diag = Diagnostics.init(0, 0, "untouched", null);
     const input = key ++ " = 1\n" ++ key ++ " = 2\n";
     try expectError(error.DuplicateKey, parse_with(&tree, input, options_default, &diag));
@@ -413,12 +414,12 @@ test "parser: the error set is the 17 variants of ADR 0005 section 6" {
         "FloatOutOfRange", "DuplicateKey",  "TableRedefined",  "TypeConflict",
         "OutOfMemory",
     };
-    const variants = @typeInfo(ParseValueError).error_set.?;
+    const variants = @typeInfo(ParseValueError).error_set.error_names.?;
     try expectEqual(names.len, variants.len);
     inline for (names) |name| {
         var found = false;
         inline for (variants) |variant| {
-            if (std.mem.eql(u8, variant.name, name)) found = true;
+            if (std.mem.eql(u8, variant, name)) found = true;
         }
         try expect(found);
     }

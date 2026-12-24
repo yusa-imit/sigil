@@ -4,6 +4,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const decoder = @import("decoder.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualDeep = std.testing.expectEqualDeep;
@@ -400,7 +401,7 @@ test "depth: levels pass up to depth_max and the head that opens the next is Too
 }
 
 test "depth: 128 nested arrays pass and 129 fail at the head of level 129" {
-    const open = "\x81" ** 128;
+    const open = repeat("\x81", 128);
     const full = open ++ "\x01";
     var reader: Reader = undefined;
     try reader.init(full, 128);
@@ -408,9 +409,9 @@ test "depth: 128 nested arrays pass and 129 fail at the head of level 129" {
     for (0..129) |_| _ = try reader.next(&diag);
     try expectEqual(Item.end, (try reader.next(&diag)).item);
     try expect_scan_error(error.TooDeep, 128, open ++ "\x81\x01");
-    const tags = "\xc1" ** 128;
+    const tags = repeat("\xc1", 128);
     try expect_scan_error(error.TooDeep, 128, tags ++ "\xc1\x01");
-    const mixed = "\xbf\x61k\x9f\xc1\x81" ** 32;
+    const mixed = repeat("\xbf\x61k\x9f\xc1\x81", 32);
     try expect_scan_error(error.TooDeep, mixed.len, mixed ++ "\x81\x01");
 }
 
@@ -444,7 +445,7 @@ test "reader: init refuses input longer than input_len_max" {
 }
 
 test "reader: every first byte reads a head or fails with a pinned error" {
-    var input = [_]u8{0} ** 33;
+    var input: [33]u8 = @splat(0);
     for (0..256) |value| {
         const byte: u8 = @intCast(value);
         input[0] = byte;

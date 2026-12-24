@@ -64,10 +64,10 @@ pub const ParseError = ParseValueError || reflect.ParseError;
 pub const StringifyError = reflect.StringifyError || WriteValueError;
 
 comptime {
-    assert(@typeInfo(ParseValueError).error_set.?.len == 15);
-    assert(@typeInfo(WriteValueError).error_set.?.len == 5);
-    assert(@typeInfo(ParseError).error_set.?.len == 23);
-    assert(@typeInfo(StringifyError).error_set.?.len == 6);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 15);
+    assert(@typeInfo(WriteValueError).error_set.error_names.?.len == 5);
+    assert(@typeInfo(ParseError).error_set.error_names.?.len == 23);
+    assert(@typeInfo(StringifyError).error_set.error_names.?.len == 6);
 }
 
 /// Parses `input`, one JSON document, into `tree` and returns its root, which is not stored in
@@ -200,23 +200,23 @@ test "json: error sets have the variant counts of ADR 0003 section 3" {
     inline for (sets) |row| try std.testing.expectEqual(row[1], names_of(row[0]).len);
 }
 
-fn names_of(comptime Set: type) []const std.builtin.Type.Error {
-    return @typeInfo(Set).error_set.?;
+fn names_of(comptime Set: type) []const [:0]const u8 {
+    return @typeInfo(Set).error_set.error_names.?;
 }
 
 fn has_name(comptime Set: type, comptime name: []const u8) bool {
     inline for (comptime names_of(Set)) |entry| {
-        if (comptime std.mem.eql(u8, entry.name, name)) return true;
+        if (comptime std.mem.eql(u8, entry, name)) return true;
     }
     return false;
 }
 
 test "json: ParseError holds every reflect.ParseError name and no stub name" {
     inline for (comptime names_of(reflect.ParseError)) |entry| {
-        try std.testing.expect(has_name(ParseError, entry.name));
+        try std.testing.expect(has_name(ParseError, entry));
     }
     inline for (comptime names_of(ParseValueError)) |entry| {
-        try std.testing.expect(has_name(ParseError, entry.name));
+        try std.testing.expect(has_name(ParseError, entry));
     }
     const stub_names = [_][]const u8{
         "DepthExceeded", "NumberOutOfRange", "ParseFailed", "UnsupportedType", "NotImplemented",
@@ -231,9 +231,9 @@ test "json: ParseError holds every reflect.ParseError name and no stub name" {
 
 test "json: StringifyError holds every reflect.StringifyError and WriteValueError name" {
     inline for (comptime names_of(reflect.StringifyError)) |entry| {
-        try std.testing.expect(has_name(StringifyError, entry.name));
+        try std.testing.expect(has_name(StringifyError, entry));
     }
     inline for (comptime names_of(WriteValueError)) |entry| {
-        try std.testing.expect(has_name(StringifyError, entry.name));
+        try std.testing.expect(has_name(StringifyError, entry));
     }
 }

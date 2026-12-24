@@ -12,6 +12,7 @@
 //! is plain inline data, safe to copy and to drop without a `deinit`.
 
 const std = @import("std");
+const repeat = @import("repeat.zig").repeat;
 const assert = std.debug.assert;
 
 /// Fixed capacities backing one `DiagnosticsType`. Both fields must be at least
@@ -214,7 +215,7 @@ test "diagnostics: short message and snippet round-trip unchanged" {
 }
 
 test "diagnostics: message exactly at message_len_max is not truncated" {
-    const input = "a" ** default_limits.message_len_max;
+    const input = repeat("a", default_limits.message_len_max);
     const diag = Diagnostics.init(2, 2, input, null);
     try std.testing.expectEqual(@as(usize, default_limits.message_len_max), diag.message().len);
     try std.testing.expectEqualStrings(input, diag.message());
@@ -224,7 +225,7 @@ test "diagnostics: message exactly at message_len_max is not truncated" {
 
 test "diagnostics: message one byte over message_len_max is truncated with marker" {
     const limit = default_limits.message_len_max;
-    const input = "a" ** (limit + 1);
+    const input = repeat("a", limit + 1);
     const diag = Diagnostics.init(3, 4, input, null);
 
     try std.testing.expectEqual(@as(usize, limit), diag.message().len);
@@ -239,7 +240,7 @@ test "diagnostics: message one byte over message_len_max is truncated with marke
 
 test "diagnostics: snippet one byte over snippet_len_max is truncated; null snippet stays null" {
     const limit = default_limits.snippet_len_max;
-    const input = "s" ** (limit + 1);
+    const input = repeat("s", limit + 1);
     const diag = Diagnostics.init(5, 6, "msg", input);
 
     const snippet = diag.snippet_text().?;
@@ -291,7 +292,7 @@ test "diagnostics: a smaller Limits truncates independently of default_limits" {
 
     // Longer than the small limit but well under default_limits: proves the buffer size
     // actually comes from the comptime parameter, not a global constant.
-    const input = "a" ** 20;
+    const input = repeat("a", 20);
     try std.testing.expect(input.len < default_limits.message_len_max);
 
     const diag = Small.init(1, 1, input, input);
@@ -348,7 +349,7 @@ test "snippet_of: empty line and empty input give an empty snippet" {
 
 test "snippet_of: a long line starts snippet_len_max / 2 before the offset" {
     const half = default_limits.snippet_len_max / 2;
-    const input = "x" ** 200 ++ "Y" ++ "z" ** 200 ++ "\nnext";
+    const input = repeat("x", 200) ++ "Y" ++ repeat("z", 200) ++ "\nnext";
     const snippet = snippet_of(input, 200);
     try std.testing.expectEqual(@as(usize, half + 1 + 200), snippet.len);
     try std.testing.expectEqual(@as(u8, 'Y'), snippet[half]);

@@ -41,7 +41,7 @@ pub const StringifyOptions = struct {
 pub const WriteValueError = core.unicode_escape.WriteError || error{ Unrepresentable, TooDeep };
 
 comptime {
-    assert(@typeInfo(WriteValueError).error_set.?.len == 5);
+    assert(@typeInfo(WriteValueError).error_set.error_names.?.len == 5);
 }
 
 /// The longest length any msgpack head can carry.

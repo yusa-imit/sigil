@@ -7,6 +7,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const context_mod = @import("context.zig");
 const parse_mod = @import("parse.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 
 const Value = core.Value;
 const ValueTree = core.ValueTree;
@@ -49,7 +50,7 @@ fn expect_parse(comptime T: type, value: Value, expected: T) !void {
     var diag = sentinel();
     const got = try parse(T, &tree, value, &diag);
     if (@typeInfo(T) == .float) {
-        const Bits = std.meta.Int(.unsigned, @bitSizeOf(T));
+        const Bits = @Int(.unsigned, @bitSizeOf(T));
         try testing.expectEqual(@as(Bits, @bitCast(expected)), @as(Bits, @bitCast(got)));
     } else {
         try testing.expectEqual(expected, got);
@@ -386,7 +387,7 @@ test "parse enum: a very long unknown name is cut so the message stays within 12
     var tree: ValueTree = undefined;
     tree.init(testing.allocator);
     defer tree.deinit();
-    const long = try tree.dupe_string("a" ** 300);
+    const long = try tree.dupe_string(repeat("a", 300));
     var diag = sentinel();
     try testing.expectError(error.UnknownEnumValue, parse(Color, &tree, long, &diag));
     const message = diag.message();
@@ -643,12 +644,12 @@ fn fuzz_one(_: void, smith: *testing.Smith) anyerror!void {
 
 const fuzz_corpus = [_][]const u8{
     &.{},
-    &([_]u8{0} ** 40),
-    &([_]u8{0xff} ** 40),
-    &([_]u8{ 2, 0x80 } ++ [_]u8{0} ** 40),
-    &([_]u8{ 3, 0xff } ++ [_]u8{0xff} ** 40),
-    &([_]u8{ 4, 0x7f } ++ [_]u8{0xf0} ** 40),
-    &([_]u8{ 5, 0x03 } ++ "red".* ++ [_]u8{0} ** 40),
+    &@as([40]u8, @splat(0)),
+    &@as([40]u8, @splat(0xff)),
+    &([_]u8{ 2, 0x80 } ++ @as([40]u8, @splat(0))),
+    &([_]u8{ 3, 0xff } ++ @as([40]u8, @splat(0xff))),
+    &([_]u8{ 4, 0x7f } ++ @as([40]u8, @splat(0xf0))),
+    &([_]u8{ 5, 0x03 } ++ "red".* ++ @as([40]u8, @splat(0))),
 };
 
 test "parse: fuzz every scalar type against its model and the diagnostics contract" {

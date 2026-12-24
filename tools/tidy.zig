@@ -1,9 +1,9 @@
 //! Tiger Style tidy lint for sigil: line length, doc headers, function length
 //! (with a shrink-only baseline), a substring ban list, file length, and a
 //! sigil-specific check banning `usize` in wire/serialized format types.
-//! Single file, zero dependencies. Compiles under Zig 0.15.2 and 0.16.0 by
-//! comptime-branching on `builtin.zig_version` wherever the filesystem API
-//! diverges (`std.fs` on 0.15, `std.Io.Dir`/`std.Io.File` on 0.16).
+//! Single file, zero dependencies. Compiles under Zig 0.15.2, 0.16.0 and
+//! 0.17.1 by comptime-branching on `builtin.zig_version` wherever the filesystem
+//! API diverges (`std.fs` on 0.15, `std.Io.Dir`/`std.Io.File` from 0.16 on).
 //!
 //! Vendored from `citadel/templates/tidy/tidy.zig` (the kingdom reference
 //! lint) with two sigil-only additions: the `wire_usize` ban rule (plan 001
@@ -1283,14 +1283,14 @@ test "parseArgs reads --root and --baseline, defaults otherwise" {
 
 test "checkLineLength counts Unicode code points, not bytes" {
     const gpa = std.testing.allocator;
-    const long_ascii = "x" ** 101;
-    const short_unicode = "é" ** 50; // 100 bytes, 50 code points: must pass.
+    const long_ascii = &@as([101]u8, @splat('x'));
+    const short_unicode = @as([50]["é".len]u8, @splat("é".*)); // 100 bytes, 50 code points: must pass.
 
     const f1 = try checkLineLength(gpa, "src/a.zig", &.{long_ascii});
     defer freeFindings(gpa, f1);
     try std.testing.expectEqual(@as(usize, 1), f1.len);
 
-    const f2 = try checkLineLength(gpa, "src/a.zig", &.{short_unicode});
+    const f2 = try checkLineLength(gpa, "src/a.zig", &.{std.mem.asBytes(&short_unicode)});
     defer freeFindings(gpa, f2);
     try std.testing.expectEqual(@as(usize, 0), f2.len);
 }

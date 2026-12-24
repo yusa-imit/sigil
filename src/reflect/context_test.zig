@@ -6,6 +6,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const context_mod = @import("context.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 
 const Value = core.Value;
 const ValueTree = core.ValueTree;
@@ -125,10 +126,10 @@ test "context: init starts at depth zero with nothing written" {
 }
 
 test "context: fail returns every variant it is given and writes the diagnostics once" {
-    const variants = @typeInfo(ParseError).error_set.?;
+    const variants = @typeInfo(ParseError).error_set.error_names.?;
     try testing.expectEqual(@as(usize, 11), variants.len);
     inline for (variants) |variant| {
-        const err = @field(ParseError, variant.name);
+        const err = @field(ParseError, variant);
         var f: Fixture = undefined;
         f.begin();
         defer f.end();
@@ -192,28 +193,28 @@ test "context: fail escapes quote, backslash, control bytes and 0x7f inside quot
 }
 
 test "context: fail cuts a long reason to 128 bytes ending in the marker" {
-    const at_limit = "x" ** reason_len_max;
+    const at_limit = repeat("x", reason_len_max);
     try expect_rendered(&.{}, at_limit, at_limit);
-    const cut = "x" ** (reason_len_max - 3) ++ "...";
+    const cut = repeat("x", reason_len_max - 3) ++ "...";
     try expect_rendered(&.{}, at_limit ++ "y", cut);
-    try expect_rendered(&.{}, "x" ** 500, cut);
-    try expect_rendered(&.{.{ .key = "k" }}, "x" ** 200, "k: " ++ cut);
+    try expect_rendered(&.{}, repeat("x", 500), cut);
+    try expect_rendered(&.{.{ .key = "k" }}, repeat("x", 200), "k: " ++ cut);
 }
 
 test "context: fail keeps the tail of a path that exceeds its budget" {
     // Budget is message_len_max - reason.len - 2 = 256 - 4 - 2 = 250.
-    const fits = "k" ** 250;
+    const fits = repeat("k", 250);
     try expect_rendered(&.{.{ .key = fits }}, "boom", fits ++ ": boom");
-    const over = "k" ** 251;
-    try expect_rendered(&.{.{ .key = over }}, "boom", "..." ++ "k" ** 247 ++ ": boom");
+    const over = repeat("k", 251);
+    try expect_rendered(&.{.{ .key = over }}, "boom", "..." ++ repeat("k", 247) ++ ": boom");
 }
 
 test "context: fail with a maximal reason leaves a 126-byte path budget" {
-    const reason = "r" ** reason_len_max;
-    const fits = "p" ** 126;
+    const reason = repeat("r", reason_len_max);
+    const fits = repeat("p", 126);
     try expect_rendered(&.{.{ .key = fits }}, reason, fits ++ ": " ++ reason);
-    const over = "p" ** 127;
-    try expect_rendered(&.{.{ .key = over }}, reason, "..." ++ "p" ** 123 ++ ": " ++ reason);
+    const over = repeat("p", 127);
+    try expect_rendered(&.{.{ .key = over }}, reason, "..." ++ repeat("p", 123) ++ ": " ++ reason);
 }
 
 test "context: fail on a 128-segment path keeps the most specific segments" {

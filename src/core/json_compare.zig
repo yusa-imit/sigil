@@ -11,6 +11,7 @@
 
 const std = @import("std");
 const core = @import("../core.zig");
+const repeat = @import("repeat.zig").repeat;
 const assert = std.debug.assert;
 const expect = std.testing.expect;
 
@@ -147,8 +148,8 @@ test "json_compare: floats compare by bits, nesting works, limits end in false" 
     try expect(try probe("{\"list\":[{\"k\":true},null]}", .{ .map = outer_map }));
     try expect(!try probe("{\"list\":[{\"k\":false},null]}", .{ .map = outer_map }));
 
-    const wide = [_]Value{.null} ** (pending_max + 1);
-    const text = "[" ++ "null," ** pending_max ++ "null]";
+    const wide: [pending_max + 1]Value = @splat(.null);
+    const text = "[" ++ repeat("null,", pending_max) ++ "null]";
     try expect(!try probe(text, .{ .array = &wide }));
 }
 

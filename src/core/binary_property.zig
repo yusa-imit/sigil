@@ -97,8 +97,8 @@ pub const Stats = struct {
     floats: u32 = 0,
 
     fn add(stats: *Stats, other: Stats) void {
-        inline for (@typeInfo(Stats).@"struct".fields) |field| {
-            @field(stats, field.name) += @field(other, field.name);
+        inline for (@typeInfo(Stats).@"struct".field_names) |name| {
+            @field(stats, name) += @field(other, name);
         }
     }
 };

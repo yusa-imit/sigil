@@ -60,7 +60,7 @@ const kind_keys = [_][]const u8{
 
 fn kind_of(case: std.json.ObjectMap) error{UnknownCaseKind}!Kind {
     for (kind_keys, 0..) |key, index| {
-        if (case.get(key) != null) return @enumFromInt(index);
+        if (case.get(key) != null) return @fromBackingInt(@intCast(index));
     }
     // A case that names only a `bignum` is a number whose JSON form would lose digits.
     if (case.get("bignum") != null) return .number;

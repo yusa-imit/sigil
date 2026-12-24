@@ -213,7 +213,7 @@ test "facade: stringify writes nothing when the conversion fails" {
 }
 
 test "facade: the error sets are pinned" {
-    try expectEqual(@as(usize, 11), @typeInfo(msgpack.ParseValueError).error_set.?.len);
-    try expectEqual(@as(usize, 5), @typeInfo(msgpack.WriteValueError).error_set.?.len);
+    try expectEqual(@as(usize, 11), @typeInfo(msgpack.ParseValueError).error_set.error_names.?.len);
+    try expectEqual(@as(usize, 5), @typeInfo(msgpack.WriteValueError).error_set.error_names.?.len);
     try expect(!@hasDecl(msgpack, "NotImplemented"));
 }

@@ -212,7 +212,7 @@ pub fn assert_supported(comptime T: type) void {
         .int => |info| info.bits <= 64,
         .float => T == f32 or T == f64,
         .optional => |info| @typeInfo(info.child) != .optional,
-        .@"enum" => |info| info.is_exhaustive,
+        .@"enum" => |info| info.mode == .exhaustive,
         .pointer => |info| T == []const u8 or slice_supported(info),
         .array => |info| info.sentinel_ptr == null and @sizeOf(T) <= array_bytes_max,
         .@"struct" => |info| string_map_value(T) != null or struct_supported(info),
@@ -231,19 +231,19 @@ fn slice_supported(comptime info: std.builtin.Type.Pointer) bool {
     if (info.size != .slice) return false;
     if (info.sentinel_ptr != null) return false;
     if (info.child == u8) return false;
-    if (info.alignment) |alignment| {
+    if (info.attrs.@"align") |alignment| {
         if (alignment != @alignOf(info.child)) return false;
     }
-    if (info.is_allowzero or info.is_volatile) return false;
-    return info.address_space == .generic;
+    if (info.attrs.@"allowzero" or info.attrs.@"volatile") return false;
+    return info.attrs.@"addrspace" == .generic;
 }
 
 /// Plain structs only: no packed layout, no tuple, no `comptime` field.
 fn struct_supported(comptime info: std.builtin.Type.Struct) bool {
     if (info.layout == .@"packed") return false;
     if (info.is_tuple) return false;
-    for (info.fields) |field| {
-        if (field.is_comptime) return false;
+    for (info.field_attrs) |attrs| {
+        if (attrs.@"comptime") return false;
     }
     return true;
 }
@@ -271,15 +271,21 @@ fn parse_struct(comptime T: type, context: *Context, value: Value) ParseError!T 
     const table = comptime options.resolve(T);
     if (table.deny_unknown_fields) try check_unknown(table, context, &map);
     var result: T = undefined; // Every field is assigned below, or an error is returned.
-    inline for (@typeInfo(T).@"struct".fields, table.entries) |field, entry| {
+    const info = @typeInfo(T).@"struct";
+    inline for (
+        info.field_names,
+        info.field_types,
+        info.field_attrs,
+        table.entries,
+    ) |name, Field, attrs, entry| {
         if (map.get(entry.wire_name)) |found| {
             const segment: context_mod.Segment = .{ .key = entry.wire_name };
-            @field(result, field.name) = if (entry.is_bytes)
-                try context.parse_bytes_child(field.type, segment, found.*)
+            @field(result, name) = if (entry.is_bytes)
+                try context.parse_bytes_child(Field, segment, found.*)
             else
-                try context.parse_child(field.type, segment, found.*);
-        } else if (field.defaultValue()) |default| {
-            @field(result, field.name) = default;
+                try context.parse_child(Field, segment, found.*);
+        } else if (attrs.defaultValue(Field)) |default| {
+            @field(result, name) = default;
         } else {
             return context.fail(error.MissingField, "missing field \"{s}\"", .{entry.wire_name});
         }
@@ -312,13 +318,14 @@ fn parse_union(comptime T: type, context: *Context, value: Value) ParseError!T {
         .string => |tag_text| {
             const index = options.find_wire(table, tag_text) orelse
                 return unknown_tag(T, context, tag_text);
-            inline for (@typeInfo(T).@"union".fields, 0..) |field, field_index| {
+            const info = @typeInfo(T).@"union";
+            inline for (info.field_names, info.field_types, 0..) |name, Field, field_index| {
                 if (index == field_index) {
-                    if (field.type != void) {
+                    if (Field != void) {
                         const text = "variant \"{s}\" needs a payload";
                         return context.fail(error.TypeMismatch, text, .{tag_text});
                     }
-                    return @unionInit(T, field.name, {});
+                    return @unionInit(T, name, {});
                 }
             }
             unreachable; // proof: `find_wire` returns an index below the field count.
@@ -346,15 +353,21 @@ fn parse_union_payload(
     assert(context.path.count <= context.depth);
     const index = options.find_wire(table, entry.key) orelse
         return unknown_tag(T, context, entry.key);
-    inline for (@typeInfo(T).@"union".fields, table.entries, 0..) |field, wire, field_index| {
+    const info = @typeInfo(T).@"union";
+    inline for (
+        info.field_names,
+        info.field_types,
+        table.entries,
+        0..,
+    ) |name, Field, wire, field_index| {
         if (index == field_index) {
-            if (field.type == void) {
+            if (Field == void) {
                 const text = "variant \"{s}\" takes no payload";
                 return context.fail(error.TypeMismatch, text, .{entry.key});
             }
             const segment: context_mod.Segment = .{ .key = wire.wire_name };
-            const payload = try context.parse_child(field.type, segment, entry.value);
-            return @unionInit(T, field.name, payload);
+            const payload = try context.parse_child(Field, segment, entry.value);
+            return @unionInit(T, name, payload);
         }
     }
     unreachable; // proof: `find_wire` returns an index below the field count.
@@ -542,7 +555,7 @@ fn parse_optional(
 }
 
 fn parse_enum(comptime T: type, context: *Context, value: Value) ParseError!T {
-    assert(@typeInfo(T).@"enum".is_exhaustive);
+    assert(@typeInfo(T).@"enum".mode == .exhaustive);
     assert(context.depth <= nesting_max);
     const table = comptime options.resolve(T);
     const text = switch (value) {

@@ -4,6 +4,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const dom = @import("dom.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
@@ -247,8 +248,8 @@ test "dom: nesting passes at depth_max and fails one deeper" {
     tree.init(std.testing.allocator);
     defer tree.deinit();
 
-    const open = "[" ** 129;
-    const close = "]" ** 129;
+    const open = repeat("[", 129);
+    const close = repeat("]", 129);
     const at_limit = open[0..128] ++ close[0..128];
     const value = try parse_ok(&tree, at_limit, options_reject);
     try expectEqual(@as(usize, 1), value.array.len);

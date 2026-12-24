@@ -449,5 +449,5 @@ test {
 }
 
 test "patch: every PatchError variant has a reason" {
-    try std.testing.expectEqual(@typeInfo(PatchError).error_set.?.len, reasons.len);
+    try std.testing.expectEqual(@typeInfo(PatchError).error_set.error_names.?.len, reasons.len);
 }

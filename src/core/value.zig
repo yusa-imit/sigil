@@ -274,7 +274,7 @@ test "value: every variant constructs and switches exhaustively" {
         }
     }
     try std.testing.expectEqual(@as(u32, 0x3ff), seen);
-    try std.testing.expectEqual(@typeInfo(Value).@"union".fields.len, 10);
+    try std.testing.expectEqual(@typeInfo(Value).@"union".field_names.len, 10);
 }
 
 test "map: insertion order survives put, get, iterate" {
