@@ -330,10 +330,10 @@ fn fuzz_one(_: void, smith: *testing.Smith) anyerror!void {
 
 const fuzz_corpus = [_][]const u8{
     &.{},
-    &([_]u8{0} ** 40),
-    &([_]u8{0xff} ** 40),
-    &([_]u8{ 9, 2, 0, 2, 2, 0, 2, 3, 0, 9, 0 } ++ [_]u8{0} ** 16),
-    &([_]u8{ 8, 2, 2, 0, 1, 0, 2, 0, 5, 0 } ++ [_]u8{0} ** 16),
+    &@as([40]u8, @splat(0)),
+    &@as([40]u8, @splat(0xff)),
+    &([_]u8{ 9, 2, 0, 2, 2, 0, 2, 3, 0, 9, 0 } ++ @as([16]u8, @splat(0))),
+    &([_]u8{ 8, 2, 2, 0, 1, 0, 2, 0, 5, 0 } ++ @as([16]u8, @splat(0))),
 };
 
 test "fuzz: random value trees agree with the plain model for Point and [2]u8" {

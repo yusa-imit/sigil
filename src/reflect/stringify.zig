@@ -180,7 +180,7 @@ fn stringify_int(comptime T: type, number: T) Value {
 
 /// The wire name of the tag; a comptime constant, so the result aliases nothing of the caller.
 fn stringify_enum(comptime T: type, tag: T) Value {
-    assert(@typeInfo(T).@"enum".is_exhaustive);
+    assert(@typeInfo(T).@"enum".mode == .exhaustive);
     const table = comptime options.resolve(T);
     inline for (std.enums.values(T), table.entries) |candidate, entry| {
         assert(std.mem.eql(u8, @tagName(candidate), entry.zig_name));
@@ -225,19 +225,19 @@ fn stringify_struct(comptime T: type, context: *Context, value: *const T) String
     assert(context.depth <= nesting_max);
     try enter_container(context);
     const table = comptime options.resolve(T);
-    const fields = @typeInfo(T).@"struct".fields;
-    var map = try context.tree.new_map(fields.len);
-    inline for (fields, table.entries) |field, entry| {
+    const info = @typeInfo(T).@"struct";
+    var map = try context.tree.new_map(info.field_names.len);
+    inline for (info.field_names, info.field_types, table.entries) |name, Field, entry| {
         const segment: context_mod.Segment = .{ .key = entry.wire_name };
-        const field_ptr = &@field(value.*, field.name);
+        const field_ptr = &@field(value.*, name);
         const item = if (entry.is_bytes)
-            try context.stringify_bytes_child(field.type, segment, field_ptr)
+            try context.stringify_bytes_child(Field, segment, field_ptr)
         else
-            try context.stringify_child(field.type, segment, field_ptr);
+            try context.stringify_child(Field, segment, field_ptr);
         // proof: capacity is the field count and `options.resolve` made the wire names unique.
         map.put(entry.wire_name, item) catch unreachable;
     }
-    assert(map.count == fields.len);
+    assert(map.count == info.field_names.len);
     return .{ .map = map };
 }
 
@@ -248,14 +248,14 @@ fn stringify_union(comptime T: type, context: *Context, value: *const T) Stringi
     assert(info.tag_type != null);
     assert(context.depth <= nesting_max);
     const table = comptime options.resolve(T);
-    inline for (info.fields, table.entries) |field, entry| {
-        if (std.meta.activeTag(value.*) == @field(info.tag_type.?, field.name)) {
-            if (comptime field.type == void) return .{ .string = entry.wire_name };
+    inline for (info.field_names, info.field_types, table.entries) |name, Field, entry| {
+        if (std.meta.activeTag(value.*) == @field(info.tag_type.?, name)) {
+            if (comptime Field == void) return .{ .string = entry.wire_name };
             try enter_container(context);
             var map = try context.tree.new_map(1);
             const segment: context_mod.Segment = .{ .key = entry.wire_name };
-            const payload = &@field(value.*, field.name);
-            const item = try context.stringify_child(field.type, segment, payload);
+            const payload = &@field(value.*, name);
+            const item = try context.stringify_child(Field, segment, payload);
             map.put(entry.wire_name, item) catch unreachable; // proof: one slot, one entry.
             return .{ .map = map };
         }

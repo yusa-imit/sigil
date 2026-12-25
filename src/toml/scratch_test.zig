@@ -272,7 +272,7 @@ test "scratch: model test, 300 seeds of inserts into two tables against a refere
         defer scratch.deinit(std.testing.allocator);
 
         const table = try scratch.header_end(root, key("t", 0), false);
-        var taken = [_]bool{false} ** (2 * names.len);
+        var taken: [2 * names.len]bool = @splat(false);
         for (0..40) |step| {
             const in_table = random.boolean();
             const which = random.uintLessThan(usize, names.len);

@@ -352,14 +352,14 @@ test "lexer: init refuses input longer than maxInt(u32)" {
 }
 
 test "lexer: ScanError has the six variants of ADR 0005 section 6" {
-    const names = @typeInfo(ScanError).error_set.?;
+    const names = @typeInfo(ScanError).error_set.error_names.?;
     try expectEqual(@as(usize, 6), names.len);
     inline for (.{
         "UnexpectedEnd", "UnexpectedToken",  "InvalidEscape",
         "LoneSurrogate", "ControlCharacter", "InvalidUtf8",
     }) |name| {
         var found = false;
-        for (names) |entry| found = found or std.mem.eql(u8, entry.name, name);
+        for (names) |entry| found = found or std.mem.eql(u8, entry, name);
         try expect(found);
     }
 }
@@ -375,7 +375,7 @@ fn model_append(
     expected: *std.ArrayList(u8),
     escaped: *bool,
 ) !void {
-    var encoded = [_]u8{0} ** 4;
+    var encoded: [4]u8 = @splat(0);
     const len = try core.unicode_escape.encode(codepoint, &encoded);
     try expected.appendSlice(std.testing.allocator, encoded[0..len]);
     const needs_escape = codepoint == '"' or codepoint == '\\' or codepoint < 0x20 or

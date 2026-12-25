@@ -11,6 +11,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const reflect = @import("../reflect.zig");
 const json = @import("../json.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const assert = std.debug.assert;
 const testing = std.testing;
 
@@ -248,7 +249,7 @@ const fleet_text =
     \\}
 ;
 
-const deep_arrays = ("[" ** 129) ++ ("]" ** 129);
+const deep_arrays = repeat("[", 129) ++ repeat("]", 129);
 const deep_message = "exceeds nesting depth limit 128";
 
 /// One row per variant of `json.ParseError`; the first 15 are `ParseValueError`.
@@ -394,33 +395,34 @@ const rows = [_]Row{
 };
 
 test "parse: ParseError is the 23 contract names and none of the stub names" {
-    const names = @typeInfo(json.ParseError).error_set.?;
+    const names = @typeInfo(json.ParseError).error_set.error_names.?;
     try testing.expectEqual(@as(usize, 23), names.len);
-    try testing.expectEqual(@as(usize, 15), @typeInfo(json.ParseValueError).error_set.?.len);
+    const value_names = @typeInfo(json.ParseValueError).error_set.error_names.?;
+    try testing.expectEqual(@as(usize, 15), value_names.len);
     // Each reflect name coerces into the merged set; the stub names are in no json set.
-    inline for (@typeInfo(reflect.ParseError).error_set.?) |name| {
-        const merged: json.ParseError = @field(reflect.ParseError, name.name);
-        try testing.expectEqualStrings(name.name, @errorName(merged));
+    inline for (@typeInfo(reflect.ParseError).error_set.error_names.?) |name| {
+        const merged: json.ParseError = @field(reflect.ParseError, name);
+        try testing.expectEqualStrings(name, @errorName(merged));
     }
     const stubs = [_][]const u8{
         "DepthExceeded",  "NumberOutOfRange", "ParseFailed", "UnsupportedType",
         "NotImplemented",
     };
     inline for (names) |name| {
-        for (stubs) |stub| try testing.expect(!std.mem.eql(u8, name.name, stub));
+        for (stubs) |stub| try testing.expect(!std.mem.eql(u8, name, stub));
     }
 }
 
 test "parse: every ParseError variant is provoked at its source position" {
-    var covered = [_]bool{false} ** 64;
+    var covered: [64]bool = @splat(false);
     for (rows) |row| {
         try row.run(row);
-        inline for (@typeInfo(json.ParseError).error_set.?, 0..) |name, index| {
-            if (row.err == @field(json.ParseError, name.name)) covered[index] = true;
+        inline for (@typeInfo(json.ParseError).error_set.error_names.?, 0..) |name, index| {
+            if (row.err == @field(json.ParseError, name)) covered[index] = true;
         }
     }
-    inline for (@typeInfo(json.ParseError).error_set.?, 0..) |name, index| {
-        errdefer std.log.err("ParseError.{s} is never provoked", .{name.name});
+    inline for (@typeInfo(json.ParseError).error_set.error_names.?, 0..) |name, index| {
+        errdefer std.log.err("ParseError.{s} is never provoked", .{name});
         try testing.expect(covered[index]);
     }
 }
@@ -531,18 +533,18 @@ test "parse: bytes_max accepts the empty input and the maximum and refuses one b
     try testing.expectEqual(@as(u32, 8), diag.col);
 }
 
-const deep_objects = ("{\"a\":" ** 129) ++ "1" ++ ("}" ** 129);
+const deep_objects = repeat("{\"a\":", 129) ++ "1" ++ repeat("}", 129);
 
 test "parse: depth_max is exact for arrays and objects and the next container is TooDeep" {
     var tree: ValueTree = undefined;
     tree.init(testing.allocator);
     defer tree.deinit();
 
-    const exact_arrays = ("[" ** 128) ++ ("]" ** 128);
+    const exact_arrays = repeat("[", 128) ++ repeat("]", 128);
     try testing.expect((try parse_ok(Value, &tree, exact_arrays, base_options)) == .array);
     try expect_fail(Value, error.TooDeep, deep_arrays, .{ .offset = 128 }, null);
 
-    const exact_objects = ("{\"a\":" ** 128) ++ "1" ++ ("}" ** 128);
+    const exact_objects = repeat("{\"a\":", 128) ++ "1" ++ repeat("}", 128);
     try testing.expect((try parse_ok(Value, &tree, exact_objects, base_options)) == .map);
     try expect_fail(Value, error.TooDeep, deep_objects, .{ .offset = 128 * 5 }, null);
 
@@ -644,7 +646,7 @@ test "parse: a TypeMismatch at servers[2].host reports line 6 column 14 and its 
 }
 
 test "parse: a long line keeps a snippet window around the failing byte" {
-    const filler = "1, " ** 40;
+    const filler = repeat("1, ", 40);
     const text = "[" ++ filler ++ "01, " ++ filler ++ "2]";
     try expect_fail(Value, error.InvalidNumber, text, .{ .at = "01" }, null);
 }

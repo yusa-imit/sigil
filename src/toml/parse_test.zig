@@ -217,23 +217,24 @@ test "parse: every allocation failing in turn leaks nothing and never succeeds w
 }
 
 fn has_name(comptime Set: type, comptime name: []const u8) bool {
-    inline for (@typeInfo(Set).error_set.?) |entry| {
-        if (comptime std.mem.eql(u8, entry.name, name)) return true;
+    inline for (@typeInfo(Set).error_set.error_names.?) |entry| {
+        if (comptime std.mem.eql(u8, entry, name)) return true;
     }
     return false;
 }
 
 test "parse: ParseError holds every parser and reflect name and no stub name" {
-    inline for (@typeInfo(reflect.ParseError).error_set.?) |entry| {
-        try testing.expect(has_name(toml.ParseError, entry.name));
+    inline for (@typeInfo(reflect.ParseError).error_set.error_names.?) |entry| {
+        try testing.expect(has_name(toml.ParseError, entry));
     }
-    inline for (@typeInfo(toml.ParseValueError).error_set.?) |entry| {
-        try testing.expect(has_name(toml.ParseError, entry.name));
+    inline for (@typeInfo(toml.ParseValueError).error_set.error_names.?) |entry| {
+        try testing.expect(has_name(toml.ParseError, entry));
     }
     try testing.expect(!has_name(toml.ParseError, "NotImplemented"));
     try testing.expect(!has_name(toml.Error, "NotImplemented"));
-    try testing.expectEqual(@as(usize, 17), @typeInfo(toml.ParseValueError).error_set.?.len);
-    try testing.expectEqual(@as(usize, 25), @typeInfo(toml.ParseError).error_set.?.len);
+    const value_names = @typeInfo(toml.ParseValueError).error_set.error_names.?;
+    try testing.expectEqual(@as(usize, 17), value_names.len);
+    try testing.expectEqual(@as(usize, 25), @typeInfo(toml.ParseError).error_set.error_names.?.len);
 }
 
 test "parse: a fuzz target never panics and a failure always has a position" {

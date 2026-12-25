@@ -55,23 +55,23 @@ test "io convention: every format module puts `io` in the same parameter slot" {
     const formats = .{ json, toml, yaml, msgpack, cbor, proto, csv };
     inline for (formats) |module| {
         if (@hasDecl(module, "parseFile")) {
-            const params = @typeInfo(@TypeOf(module.parseFile)).@"fn".params;
+            const params = @typeInfo(@TypeOf(module.parseFile)).@"fn".param_types;
             try std.testing.expectEqual(@as(usize, 7), params.len);
-            try std.testing.expectEqual(type, params[0].type.?);
-            try std.testing.expectEqual(std.Io, params[1].type.?);
-            try std.testing.expectEqual(std.mem.Allocator, params[2].type.?);
-            try std.testing.expectEqual(std.Io.Dir, params[3].type.?);
-            try std.testing.expectEqual([]const u8, params[4].type.?);
-            try std.testing.expectEqual(*core.Diagnostics, params[6].type.?);
+            try std.testing.expectEqual(type, params[0].?);
+            try std.testing.expectEqual(std.Io, params[1].?);
+            try std.testing.expectEqual(std.mem.Allocator, params[2].?);
+            try std.testing.expectEqual(std.Io.Dir, params[3].?);
+            try std.testing.expectEqual([]const u8, params[4].?);
+            try std.testing.expectEqual(*core.Diagnostics, params[6].?);
         }
         if (@hasDecl(module, "stringifyFile")) {
-            const params = @typeInfo(@TypeOf(module.stringifyFile)).@"fn".params;
+            const params = @typeInfo(@TypeOf(module.stringifyFile)).@"fn".param_types;
             try std.testing.expectEqual(@as(usize, 7), params.len);
-            try std.testing.expectEqual(std.Io, params[0].type.?);
-            try std.testing.expectEqual(std.mem.Allocator, params[1].type.?);
-            try std.testing.expectEqual(std.Io.Dir, params[2].type.?);
-            try std.testing.expectEqual([]const u8, params[3].type.?);
-            try std.testing.expectEqual(*core.Diagnostics, params[6].type.?);
+            try std.testing.expectEqual(std.Io, params[0].?);
+            try std.testing.expectEqual(std.mem.Allocator, params[1].?);
+            try std.testing.expectEqual(std.Io.Dir, params[2].?);
+            try std.testing.expectEqual([]const u8, params[3].?);
+            try std.testing.expectEqual(*core.Diagnostics, params[6].?);
         }
     }
 }

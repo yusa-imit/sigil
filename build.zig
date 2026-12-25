@@ -6,7 +6,7 @@ const std = @import("std");
 /// Steps:
 ///   zig build            — build library + CLI
 ///   zig build test       — run all unit tests
-///   zig build bench      — run benchmarks (ReleaseFast recommended)
+///   zig build bench      — run benchmarks (always built with .fast)
 ///   zig build docs       — generate API docs into zig-out/docs
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -36,7 +36,7 @@ pub fn build(b: *std.Build) void {
     const run_cmd = b.addRunArtifact(exe);
     run_step.dependOn(&run_cmd.step);
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| run_cmd.addArgs(args);
+    run_cmd.addPassthruArgs();
 
     // Tests
     const mod_tests = b.addTest(.{ .root_module = mod });
@@ -56,7 +56,7 @@ pub fn build(b: *std.Build) void {
     const bench_module = b.createModule(.{
         .root_source_file = b.path("bench/main.zig"),
         .target = target,
-        .optimize = .ReleaseFast,
+        .optimize = .fast,
         .imports = &.{
             .{ .name = "sigil", .module = mod },
         },
@@ -65,7 +65,7 @@ pub fn build(b: *std.Build) void {
     const bench_tests = b.addTest(.{ .root_module = bench_module });
     test_step.dependOn(&b.addRunArtifact(bench_tests).step);
     const run_bench = b.addRunArtifact(bench);
-    if (b.args) |args| run_bench.addArgs(args);
+    run_bench.addPassthruArgs();
     const bench_step = b.step("bench", "Run benchmarks");
     bench_step.dependOn(&run_bench.step);
 
@@ -197,7 +197,8 @@ fn addTidyStep(b: *std.Build, test_step: *std.Build.Step) void {
 
     const tidy_exe = b.addExecutable(.{ .name = "tidy", .root_module = tidy_mod });
     const run_tidy = b.addRunArtifact(tidy_exe);
-    run_tidy.addArgs(&.{ "--root", b.pathFromRoot(".") });
+    run_tidy.addArg("--root");
+    run_tidy.addDirectoryArg2(b.path("."), .{});
     test_step.dependOn(&run_tidy.step);
 
     const tidy_step = b.step("tidy", "Run the Tiger Style tidy lint over the repo");

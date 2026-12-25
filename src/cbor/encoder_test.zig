@@ -7,6 +7,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const decoder = @import("decoder.zig");
 const encoder = @import("encoder.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualSlices = std.testing.expectEqualSlices;
@@ -259,7 +260,7 @@ test "encoder: deterministic sorts keys shorter first then bytewise, any inserti
 }
 
 test "encoder: deterministic sorts nested maps and keys across head widths" {
-    const long_key = "k" ** 24; // Head 78 18: sorts after every key of 23 bytes or fewer.
+    const long_key = repeat("k", 24); // Head 78 18: sorts after every key of 23 bytes or fewer.
     var inner_entries: [2]Map.Entry = undefined;
     const inner = try map_of(&inner_entries, &.{ "z", "y" }, &.{ .null, .null });
     var entries: [3]Map.Entry = undefined;
@@ -269,7 +270,7 @@ test "encoder: deterministic sorts nested maps and keys across head widths" {
         &.{ .{ .int = 1 }, inner, .{ .int = 2 } },
     );
     const expected = "a3" ++ "616202" ++ "616da2" ++ "6179f6" ++ "617af6" ++
-        "7818" ++ ("6b" ** 24) ++ "01";
+        "7818" ++ repeat("6b", 24) ++ "01";
     try expect_hex_with(outer, sorted, expected);
 }
 

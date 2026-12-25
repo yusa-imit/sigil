@@ -8,6 +8,7 @@ const core = @import("../core.zig");
 const context_mod = @import("context.zig");
 const parse_mod = @import("parse.zig");
 const rig_mod = @import("parse_rig.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 
 const Value = core.Value;
 const ValueTree = core.ValueTree;
@@ -209,7 +210,7 @@ test "struct: an unknown key longer than the reason budget is cut with the trunc
     var rig: Rig = undefined;
     rig.init();
     defer rig.deinit();
-    const long_key = "k" ** 200;
+    const long_key = repeat("k", 200);
     const input = try rig.obj(&.{ kv("x", int(1)), kv("y", int(2)), kv(long_key, int(3)) });
     try testing.expectError(error.UnknownField, parse(Point, &rig.tree, input, &rig.diag));
     const message = rig.diag.message();

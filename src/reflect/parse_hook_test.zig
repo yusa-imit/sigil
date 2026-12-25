@@ -136,14 +136,14 @@ const Level = enum {
 
     pub fn sigilParse(context: *Context, value: Value) ParseError!Level {
         assert(context.depth <= nesting_max);
-        assert(@typeInfo(Level).@"enum".fields.len == 2);
+        assert(@typeInfo(Level).@"enum".field_names.len == 2);
         if (value == .int and value.int == 0) return .low;
         if (value == .int and value.int == 1) return .high;
         return context.fail(error.InvalidValue, "level must be 0 or 1", .{});
     }
 
     pub fn sigilStringify(self: *const Level, context: *Context) StringifyError!Value {
-        assert(@intFromEnum(self.*) < 2);
+        assert(@backingInt(self.*) < 2);
         assert(@intFromPtr(context) != 0);
         return .null;
     }
@@ -155,7 +155,7 @@ const Choice = union(enum) {
 
     pub fn sigilParse(context: *Context, value: Value) ParseError!Choice {
         assert(context.depth <= nesting_max);
-        assert(@typeInfo(Choice).@"union".fields.len == 2);
+        assert(@typeInfo(Choice).@"union".field_names.len == 2);
         if (value == .int) return .{ .a = try context.parse_child(u8, .none, value) };
         return .b;
     }

@@ -44,7 +44,7 @@ pub const WriteValueError = core.unicode_escape.WriteError ||
     error{ Unrepresentable, TooDeep, RootNotTable };
 
 comptime {
-    assert(@typeInfo(WriteValueError).error_set.?.len == 6);
+    assert(@typeInfo(WriteValueError).error_set.error_names.?.len == 6);
 }
 
 /// Writes `value`, which must be a map, to `w` as one TOML document. The `Value` is only read;

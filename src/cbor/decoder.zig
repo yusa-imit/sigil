@@ -145,7 +145,7 @@ pub const Reader = struct {
 
     comptime {
         assert(@sizeOf(Frame) == 12);
-        assert(@typeInfo(State).@"enum".fields.len == 3);
+        assert(@typeInfo(State).@"enum".field_names.len == 3);
     }
 
     /// Starts reading `input`. `InputTooLarge` when it is longer than `input_len_max`.
@@ -163,7 +163,7 @@ pub const Reader = struct {
         reader.string_head = 0;
         // Zeroed so no frame holds stale bytes; `push` overwrites a slot before exposing it.
         const frame_empty: Frame = .{ .head = 0, .left = 0, .kind = .tag };
-        reader.frames = [_]Frame{frame_empty} ** core.value.nesting_max;
+        reader.frames = @splat(frame_empty);
         assert(reader.state == .active);
         assert(reader.depth == 0);
     }

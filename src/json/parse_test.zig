@@ -7,6 +7,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const json = @import("../json.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const assert = std.debug.assert;
 const testing = std.testing;
 
@@ -399,12 +400,12 @@ test "parse: depth_max is exact for the text and the 129th container is TooDeep"
     var tree: ValueTree = undefined;
     tree.init(testing.allocator);
     defer tree.deinit();
-    const deep = ("[" ** 128) ++ ("]" ** 128);
+    const deep = repeat("[", 128) ++ repeat("]", 128);
     const root = try parse_ok(Value, &tree, deep);
     try testing.expect(root == .array);
 
     var diag = fresh_diag();
-    const over = ("[" ** 129) ++ ("]" ** 129);
+    const over = repeat("[", 129) ++ repeat("]", 129);
     try testing.expectError(error.TooDeep, json.parse(Value, &tree, over, options, &diag));
     try testing.expectEqual(@as(u32, 1), diag.line);
     try testing.expectEqual(@as(u32, 129), diag.col);

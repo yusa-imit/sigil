@@ -105,7 +105,7 @@ pub const Reader = struct {
 
     comptime {
         assert(@sizeOf(Reader) <= 32);
-        assert(@typeInfo(State).@"enum".fields.len == 3);
+        assert(@typeInfo(State).@"enum".field_names.len == 3);
     }
 
     /// Starts reading `input`. `InputTooLarge` when it is longer than `input_len_max`.
@@ -329,7 +329,7 @@ pub const ParseValueError = ScanError || BuildError || error{InputTooLarge};
 comptime {
     assert(@sizeOf(Value) == 32);
     assert(@sizeOf(Map.Entry) == 48);
-    assert(@typeInfo(ParseValueError).error_set.?.len == 11);
+    assert(@typeInfo(ParseValueError).error_set.error_names.?.len == 11);
 }
 
 /// Parses `input`, exactly one MessagePack item, into `tree` and returns its root. The root is

@@ -5,6 +5,7 @@
 const std = @import("std");
 const core = @import("../core.zig");
 const decoder = @import("decoder.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
@@ -316,7 +317,7 @@ test "tree: a malformed timestamp is InvalidTimestamp at its head" {
     try expect_fail("\xd4\xff\x00", error.InvalidTimestamp, 0);
     try expect_fail("\xd5\xff\x00\x00", error.InvalidTimestamp, 0);
     try expect_fail("\xc7\x03\xff\x00\x00\x00", error.InvalidTimestamp, 0);
-    try expect_fail("\xd8\xff" ++ "\x00" ** 16, error.InvalidTimestamp, 0);
+    try expect_fail("\xd8\xff" ++ repeat("\x00", 16), error.InvalidTimestamp, 0);
 
     var wire: [10]u8 = undefined;
     wire[0] = 0xd7;
@@ -344,15 +345,15 @@ test "tree: depth 128 passes and 129 is TooDeep at the head that opens level 129
     tree.init(std.testing.allocator);
     defer tree.deinit();
 
-    const deep_ok = "\x91" ** 127 ++ "\x90";
+    const deep_ok = repeat("\x91", 127) ++ "\x90";
     var value = try parse_ok(&tree, deep_ok);
     var levels: u32 = 1;
     while (value == .array and value.array.len == 1) : (levels += 1) value = value.array[0];
     try expectEqual(@as(u32, 128), levels);
     try expectEqual(@as(usize, 0), value.array.len);
 
-    try expect_fail("\x91" ** 128 ++ "\x90", error.TooDeep, 128);
-    try expect_fail("\x81\xa1k" ** 128 ++ "\x80", error.TooDeep, 384);
+    try expect_fail(repeat("\x91", 128) ++ "\x90", error.TooDeep, 128);
+    try expect_fail(repeat("\x81\xa1k", 128) ++ "\x80", error.TooDeep, 384);
 }
 
 test "tree: depth_max bounds the levels, the root included" {
@@ -466,11 +467,11 @@ test "tree: ParseValueError has the 11 variants of ADR 0006" {
         "TooDeep",          "NonStringKey",  "DuplicateKey", "UnsupportedExt",
         "InvalidTimestamp", "TrailingBytes", "OutOfMemory",
     };
-    const fields = @typeInfo(ParseValueError).error_set.?;
+    const fields = @typeInfo(ParseValueError).error_set.error_names.?;
     try expectEqual(names.len, fields.len);
     inline for (names) |name| {
         var found = false;
-        inline for (fields) |declared| found = found or std.mem.eql(u8, declared.name, name);
+        inline for (fields) |declared| found = found or std.mem.eql(u8, declared, name);
         try expect(found);
     }
 }
@@ -543,7 +544,7 @@ test "tree: depth 128 passes for a mixed array and map chain" {
     defer tree.deinit();
 
     const pair = "\x91\x81\xa1k";
-    const doc = pair ** 64 ++ "\xc0";
+    const doc = repeat(pair, 64) ++ "\xc0";
     // 64 arrays and 64 maps are 128 levels.
     var value = try parse_ok(&tree, doc);
     var levels: u32 = 0;

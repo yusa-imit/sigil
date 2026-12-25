@@ -6,6 +6,7 @@ const std = @import("std");
 const core = @import("../core.zig");
 const decoder = @import("decoder.zig");
 const encoder = @import("encoder.zig");
+const repeat = @import("../core/repeat.zig").repeat;
 const expect = std.testing.expect;
 const expectEqual = std.testing.expectEqual;
 const expectEqualSlices = std.testing.expectEqualSlices;
@@ -114,7 +115,7 @@ test "encoder: a uint is written unsigned and shortest, small ones included" {
     try expect_bytes(.{ .uint = 200 }, "\xcc\xc8");
     const above = @as(u64, std.math.maxInt(i64)) + 1;
     try expect_bytes(.{ .uint = above }, "\xcf\x80\x00\x00\x00\x00\x00\x00\x00");
-    try expect_bytes(.{ .uint = std.math.maxInt(u64) }, "\xcf" ++ "\xff" ** 8);
+    try expect_bytes(.{ .uint = std.math.maxInt(u64) }, "\xcf" ++ repeat("\xff", 8));
 }
 
 test "encoder: floats keep the value, narrowing only when exact" {

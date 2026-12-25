@@ -415,32 +415,32 @@ const cases = [_]Case{
 };
 
 test "stringify: StringifyError is reflect's 4 variants plus Unrepresentable and WriteFailed" {
-    const names = @typeInfo(json.StringifyError).error_set.?;
+    const names = @typeInfo(json.StringifyError).error_set.error_names.?;
     try testing.expectEqual(@as(usize, 6), names.len);
     inline for (.{
         "InvalidUtf8", "InputTooLarge", "TooDeep", "OutOfMemory", "Unrepresentable", "WriteFailed",
     }) |name| {
         const present = comptime for (names) |candidate| {
-            if (std.mem.eql(u8, candidate.name, name)) break true;
+            if (std.mem.eql(u8, candidate, name)) break true;
         } else false;
         try testing.expect(present);
     }
 }
 
 test "stringify: every StringifyError variant is provoked, with a position-less message" {
-    var covered = [_]bool{false} ** 8;
+    var covered: [8]bool = @splat(false);
     for (cases) |case| {
         // proof: only the 32-bit InputTooLarge case skips itself; any other error fails here.
         case.run() catch |err| switch (err) {
             error.SkipZigTest => {},
             else => return err,
         };
-        inline for (@typeInfo(json.StringifyError).error_set.?, 0..) |name, index| {
-            if (case.err == @field(json.StringifyError, name.name)) covered[index] = true;
+        inline for (@typeInfo(json.StringifyError).error_set.error_names.?, 0..) |name, index| {
+            if (case.err == @field(json.StringifyError, name)) covered[index] = true;
         }
     }
-    inline for (@typeInfo(json.StringifyError).error_set.?, 0..) |name, index| {
-        errdefer std.log.err("StringifyError.{s} is never provoked", .{name.name});
+    inline for (@typeInfo(json.StringifyError).error_set.error_names.?, 0..) |name, index| {
+        errdefer std.log.err("StringifyError.{s} is never provoked", .{name});
         try testing.expect(covered[index]);
     }
 }

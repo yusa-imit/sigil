@@ -60,11 +60,11 @@ pub const ParseFileError = json.ParseError || ReadError;
 pub const StringifyFileError = json.StringifyError || WriteError;
 
 comptime {
-    assert(@typeInfo(ReadError).error_set.?.len == 6);
-    assert(@typeInfo(WriteError).error_set.?.len == 5);
-    assert(@typeInfo(IoError).error_set.?.len == 8);
-    assert(@typeInfo(ParseFileError).error_set.?.len == 27);
-    assert(@typeInfo(StringifyFileError).error_set.?.len == 10);
+    assert(@typeInfo(ReadError).error_set.error_names.?.len == 6);
+    assert(@typeInfo(WriteError).error_set.error_names.?.len == 5);
+    assert(@typeInfo(IoError).error_set.error_names.?.len == 8);
+    assert(@typeInfo(ParseFileError).error_set.error_names.?.len == 27);
+    assert(@typeInfo(StringifyFileError).error_set.error_names.?.len == 10);
 }
 
 /// Reads `sub_path` under `dir` and parses it into `T`.
