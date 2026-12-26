@@ -194,7 +194,8 @@ these.
 value the key path names, as `json.parse` does. The position is the node's definition offset in
 the scratch tree: a keyed value or table at its key (a `[header]` table at the last header
 segment, a dotted-key table at its first key segment), an array element at its first byte, the
-root at 1:1; `MissingField` and `UnknownField` therefore point at the table's key. The
+root at 1:1; `MissingField` therefore points at the table's key, and `UnknownField` at the
+unknown key itself (amended for v0.7.0, it was the table's key as well). The
 re-location parses the text a second time on the error path only (`parser.locate`), and a failed
 second allocation or parse falls back to 1:1. `WriteValueError` is
 `core.unicode_escape.WriteError || error{ Unrepresentable, TooDeep, RootNotTable }` (6 variants);

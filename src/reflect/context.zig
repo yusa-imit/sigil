@@ -121,6 +121,26 @@ pub const Context = struct {
         return err;
     }
 
+    /// `fail` for one entry of the map that is being parsed: the message names the map, and the
+    /// trace names the entry, so that a caller with source text points at the entry itself.
+    /// Precondition: `path.count <= depth <= nesting_max`.
+    pub fn fail_entry(
+        context: *Context,
+        err: ParseError,
+        entry: Segment,
+        comptime format: []const u8,
+        args: anytype,
+    ) ParseError {
+        assert(context.path.count <= context.depth);
+        assert(context.depth <= nesting_max);
+        const is_first = !context.diag_written;
+        context.write_message(format, args);
+        if (context.trace) |trace| {
+            if (is_first and trace.count < nesting_max) trace.push(entry);
+        }
+        return err;
+    }
+
     /// `fail` for the stringify direction: the same message grammar, a `StringifyError`.
     /// Precondition: `path.count <= depth <= nesting_max`.
     pub fn fail_stringify(

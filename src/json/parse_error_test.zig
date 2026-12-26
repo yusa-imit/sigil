@@ -367,7 +367,7 @@ const rows = [_]Row{
     .{
         .err = error.UnknownField,
         .text = "{\"name\": \"x\", \"bogus\": 1}",
-        .where = .{ .at = "{" },
+        .where = .{ .at = "1" },
         .message = "unknown field \"bogus\"",
         .run = Probe(Strict).run,
     },
@@ -603,15 +603,15 @@ test "parse: DuplicateKey under reject lands on the second key, under last it ke
     try testing.expectEqual(@as(usize, 3), siblings.array.len);
 }
 
-test "parse: UnknownField and MissingField land on the opening brace of their object" {
+test "parse: UnknownField lands on its value, MissingField on the brace of its object" {
     const server_message = "server: unknown field \"bogus\"";
     const nested = "{\"server\": {\"host\": \"h\", \"bogus\": 1}}";
-    try expect_fail(Wrapper, error.UnknownField, nested, .{ .at = "{\"host\"" }, server_message);
+    try expect_fail(Wrapper, error.UnknownField, nested, .{ .at = "1}}" }, server_message);
     const crlf = "{\r\n  \"name\": \"x\",\r\n  \"colour\": 1\r\n}";
-    try expect_fail(Strict, error.UnknownField, crlf, .{ .at = "{" }, "unknown field \"colour\"");
+    try expect_fail(Strict, error.UnknownField, crlf, .{ .at = "1" }, "unknown field \"colour\"");
     // Unknown keys are judged before missing ones, so the unknown key is the error.
     const both = "\n\n   {\"colour\": 1}";
-    try expect_fail(Strict, error.UnknownField, both, .{ .at = "{" }, "unknown field \"colour\"");
+    try expect_fail(Strict, error.UnknownField, both, .{ .at = "1" }, "unknown field \"colour\"");
 
     const missing = "{\"name\": \"f\",\n \"servers\": [{\"host\": \"a\"},\n  {\"port\": 2}]}";
     const missing_message = "servers[1]: missing field \"host\"";

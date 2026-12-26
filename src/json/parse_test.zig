@@ -146,16 +146,17 @@ test "parse: Config defaults apply to omitted fields and an explicit null stays 
 
 test "parse: the renamed field only answers to its wire name and unknown keys are refused" {
     // `name` is the Zig name; the wire name is `server_name`. The unknown key is reported
-    // before the missing field, as in reflect, and lands on the object's `{`.
+    // before the missing field, as in reflect, and lands on its value.
     const old = "{\"name\": \"x\"}";
-    const diag = try expect_fail(Config, old, error.UnknownField, "{", "unknown field \"name\"");
+    const message = "unknown field \"name\"";
+    const diag = try expect_fail(Config, old, error.UnknownField, "\"x\"", message);
     try testing.expectEqual(@as(u32, 1), diag.line);
-    try testing.expectEqual(@as(u32, 1), diag.col);
+    try testing.expectEqual(@as(u32, 10), diag.col);
 
     const absent = "{\"port\": 1}";
     _ = try expect_fail(Config, absent, error.MissingField, "{", "missing field \"server_name\"");
     const extra = "{\"server_name\": \"x\", \"colour\": 1}";
-    _ = try expect_fail(Config, extra, error.UnknownField, "{", "unknown field \"colour\"");
+    _ = try expect_fail(Config, extra, error.UnknownField, "1}", "unknown field \"colour\"");
 }
 
 test "parse: a TypeMismatch at servers[2].host reports the source line and column" {
@@ -176,7 +177,7 @@ test "parse: a TypeMismatch at servers[2].host reports the source line and colum
     try testing.expectEqualStrings("    {\"host\": 5}", diag.snippet_text().?);
 }
 
-test "parse: an UnknownField reports the line and column of the object that holds it" {
+test "parse: an UnknownField reports the line and column of its value" {
     const text =
         \\{
         \\  "server": {
@@ -186,10 +187,10 @@ test "parse: an UnknownField reports the line and column of the object that hold
         \\}
     ;
     const message = "server: unknown field \"bogus\"";
-    const diag = try expect_fail(Wrapper, text, error.UnknownField, "{\n    \"host\"", message);
-    try testing.expectEqual(@as(u32, 2), diag.line);
-    try testing.expectEqual(@as(u32, 13), diag.col);
-    try testing.expectEqualStrings("  \"server\": {", diag.snippet_text().?);
+    const diag = try expect_fail(Wrapper, text, error.UnknownField, "1\n", message);
+    try testing.expectEqual(@as(u32, 4), diag.line);
+    try testing.expectEqual(@as(u32, 14), diag.col);
+    try testing.expectEqualStrings("    \"bogus\": 1", diag.snippet_text().?);
 }
 
 test "parse: a MissingField lands on the opening brace of its object" {

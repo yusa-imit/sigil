@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `UnknownField` points at the unknown key in TOML, and at its value in JSON, CBOR and
+  MessagePack. It pointed at the table or object around it, which for a misspelled key at the top
+  of a file is line 1. The message is unchanged.
+
 ### Changed
 
 - The required Zig version is 0.17.1 (`minimum_zig_version`), up from 0.16.0. The public API is

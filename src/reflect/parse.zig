@@ -55,8 +55,9 @@ pub fn parse(
 }
 
 /// `parse` that also tells where it failed: on error `trace` holds a copy of the key path at the
-/// first diagnostic write (the failing value, or the struct for `MissingField`/`UnknownField`),
-/// so a format layer can find the spot in its source. On success `trace` is left empty.
+/// first diagnostic write (the failing value, the struct for `MissingField`, or the entry that has
+/// no field for `UnknownField`), so a format layer can find the spot in its source. On success
+/// `trace` is left empty.
 /// Precondition: `trace` is a valid `Path`; its old content is discarded.
 pub fn parse_traced(
     comptime T: type,
@@ -302,7 +303,9 @@ fn check_unknown(
     assert(context.depth <= nesting_max);
     for (map.items()) |entry| {
         if (options.find_wire(table, entry.key) == null) {
-            return context.fail(error.UnknownField, "unknown field \"{s}\"", .{entry.key});
+            const text = "unknown field \"{s}\"";
+            const segment: context_mod.Segment = .{ .key = entry.key };
+            return context.fail_entry(error.UnknownField, segment, text, .{entry.key});
         }
     }
 }

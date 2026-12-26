@@ -78,9 +78,9 @@ pub fn parse_value(
 /// Parses TOML text into `T`: the document, then `reflect.parse`. A syntax or conflict error
 /// carries the position the parser gave. A reflect error is re-located: `diag.line`/`col` and
 /// the snippet point at the key of the value its key path names (a table at its header key,
-/// an array element at its first byte; `MissingField` and `UnknownField` at the table), and the
-/// message stays reflect's. Result slices live until `tree.deinit()` and never borrow from
-/// `input`. The re-location parses the text a second time, on the error path only.
+/// an array element at its first byte; `MissingField` at the table), and the message stays
+/// reflect's. Result slices live until `tree.deinit()` and never borrow from `input`. The
+/// re-location parses the text a second time, on the error path only.
 /// Preconditions: `tree` was initialized; `1 <= options.depth_max <= nesting_max`. A
 /// `sigilParse` hook must report failure through `Context.fail` and never write `diag` with a
 /// position itself: the position is filled in here from the key path.
