@@ -300,7 +300,8 @@ pub fn stringify(comptime T: type, tree: *ValueTree, w: *Io.Writer, value: T,
   keeping a `Scanner` copy at each match. It stops at the deepest segment it finds, since a
   hook's synthetic segment has no source, so it is total; O(input), at most `depth_max` deep.
   `parse` then overwrites `diag.line`/`col` and the snippet and keeps the message.
-  `MissingField` and `UnknownField` land on the object's `{`, because the path names the struct.
+  `MissingField` lands on the object's `{`, because the path names the struct; `UnknownField`
+  lands on the value of the unknown key (amended for v0.7.0, it was the `{` as well).
 
 ### 9. Files, and the amendment to ADR-0001 (h)
 
@@ -341,8 +342,7 @@ pub fn stringifyFile(io: Io, arena: Allocator, dir: Io.Dir, sub_path: []const u8
   contract does not change.
 - DOM memory has a formula instead of a ratio, and PRD §5 says so. Small-number arrays cost
   about 16x their text: that is the price of a 32-byte `Value`, not of the parser.
-- Errors in reflect land on the value's first token, not on the exact byte; `UnknownField`
-  lands on the object, not on the key. Pointing at the key is an additive refinement.
+- Errors in reflect land on the value's first token, not on the exact byte.
 - `stringifyFile` goes through a tree, so it needs memory proportional to the value. 2D's
   direct writer removes the tree, not the parameter.
 - A file write that fails part way leaves a partial file. Atomic replace is a later, additive

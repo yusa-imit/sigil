@@ -105,7 +105,7 @@ test "trace: MissingField records the struct that lacks the field, not the field
     try testing.expectEqualStrings("missing field \"servers\"", rig.diag.message());
 }
 
-test "trace: UnknownField records the struct that holds the unknown key" {
+test "trace: UnknownField records the unknown key, and the message names its struct" {
     var rig: Rig = undefined;
     rig.init();
     defer rig.deinit();
@@ -114,12 +114,12 @@ test "trace: UnknownField records the struct that holds the unknown key" {
     const value = try rig.obj(&.{kv("server", server)});
 
     try testing.expectError(error.UnknownField, run(&rig, Wrapper, value, &trace));
-    try expect_trace(&trace, &.{key("server")});
+    try expect_trace(&trace, &.{ key("server"), key("bogus") });
     try testing.expectEqualStrings("server: unknown field \"bogus\"", rig.diag.message());
 
     const top = try rig.obj(&.{ kv("x", int(1)), kv("y", int(2)), kv("z", int(3)) });
     try testing.expectError(error.UnknownField, run(&rig, Point, top, &trace));
-    try expect_trace(&trace, &.{});
+    try expect_trace(&trace, &.{key("z")});
 }
 
 test "trace: a failure at the root leaves the trace empty and the live path unwound" {

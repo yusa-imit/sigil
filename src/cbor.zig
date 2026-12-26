@@ -71,8 +71,8 @@ pub fn parse_value(
 
 /// Parses CBOR into `T`: the item, then `reflect.parse`. A decoding error carries the byte
 /// position the decoder gave. A reflect error (`TypeMismatch`, `MissingField`, ...) is
-/// re-located: `diag` gets line 1, col = offset + 1 of the item the key path names (a missing or
-/// unknown field names the map) and the message `byte N: ` followed by reflect's key-path
+/// re-located: `diag` gets line 1, col = offset + 1 of the item the key path names (a missing
+/// field names the map) and the message `byte N: ` followed by reflect's key-path
 /// message (ADR 0006 section 8). Result slices live until `tree.deinit()` and never borrow from
 /// `input`.
 /// Preconditions: `tree` was initialized; `1 <= options.depth_max <= nesting_max`.

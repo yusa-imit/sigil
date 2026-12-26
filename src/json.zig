@@ -110,8 +110,8 @@ pub fn write_value(
 
 /// Parses JSON text into `T`: the DOM, then `reflect.parse`. A syntax or number error carries
 /// the position the DOM gave. A reflect error is re-located: `diag.line`/`col` and the snippet
-/// point at the first byte of the value its key path names (`MissingField` and `UnknownField`
-/// at the object's `{`), and the message stays reflect's. Result slices live until
+/// point at the first byte of the value its key path names (`MissingField` at the object's `{`),
+/// and the message stays reflect's. Result slices live until
 /// `tree.deinit()` and never borrow from `input`.
 /// Preconditions: `tree` was initialized; `1 <= options.depth_max <= nesting_max`. A
 /// `sigilParse` hook must report failure through `Context.fail` and never write `diag` with a

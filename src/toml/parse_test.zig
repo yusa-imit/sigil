@@ -132,10 +132,14 @@ test "parse: IntegerOutOfRange lands on the key, in a table, after CRLF lines" {
     try expect_fail(Doc, text, error.IntegerOutOfRange, 3, 1, "server.port");
 }
 
-test "parse: UnknownField and MissingField land on the table header key" {
-    const unknown = "[server]\nhost = \"h\"\ncolour = 1\n";
+test "parse: UnknownField lands on its key, MissingField on the table header key" {
+    const unknown = "[server]\nhost = \"h\"\n  colour = 1\n";
     const Doc = struct { server: Server };
-    try expect_fail(Doc, unknown, error.UnknownField, 1, 2, "unknown field");
+    try expect_fail(Doc, unknown, error.UnknownField, 3, 3, "server: unknown field \"colour\"");
+    const header = "[server]\nhost = \"h\"\nport = 1\n[sever]\nport = 1\n";
+    try expect_fail(Doc, header, error.UnknownField, 4, 2, "unknown field \"sever\"");
+    const at_root = "port = 1\nhots = \"h\"\n";
+    try expect_fail(Server, at_root, error.UnknownField, 2, 1, "unknown field \"hots\"");
 
     const missing = "\n  [server]\nport = 1\n";
     try expect_fail(Doc, missing, error.MissingField, 2, 4, "missing field");
