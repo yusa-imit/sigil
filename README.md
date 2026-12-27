@@ -44,7 +44,7 @@ change between 0.x minors.
 
 ## Install
 
-The latest tag is v0.6.0. Fetch it with `zig fetch --save <release tarball URL>` from the
+The latest tag is v0.7.0. Fetch it with `zig fetch --save <release tarball URL>` from the
 [releases page](https://github.com/yusa-imit/sigil/releases), then:
 
 ```zig
@@ -64,9 +64,9 @@ zig build docs       # API docs → zig-out/docs
 
 ## Part of the Zig Kingdom
 
-sigil is a planned foundation component of: zr, zoltraak, silica, synod. No consumer has
-migrated yet — see [citadel](https://github.com/yusa-imit/citadel)'s `docs/KINGDOM.md` for the
-full dependency map.
+[zoltraak](https://github.com/yusa-imit/zoltraak) reads its file with settings with `sigil.toml`. zr is
+to follow. See [citadel](https://github.com/yusa-imit/citadel)'s `docs/KINGDOM.md` for the full
+dependency map.
 
 ## License
 
