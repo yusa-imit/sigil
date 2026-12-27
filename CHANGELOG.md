@@ -6,16 +6,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Changed
+
+- **Zig 0.17.1** is required (`minimum_zig_version`), up from 0.16.0. The public API is unchanged; a
+  project still on Zig 0.16 stays on v0.6.0.
+
 ### Fixed
 
 - `UnknownField` points at the unknown key in TOML, and at its value in JSON, CBOR and
   MessagePack. It pointed at the table or object around it, which for a misspelled key at the top
   of a file is line 1. The message is unchanged.
 
-### Changed
+### Known issues
 
-- The required Zig version is 0.17.1 (`minimum_zig_version`), up from 0.16.0. The public API is
-  unchanged; a project still on Zig 0.16 stays on v0.6.0.
+- JSONPath has no `match` and no `search`.
+- `yaml`, `proto`, `csv` and `config` ship nothing yet.
 
 ## [0.6.0] - 2026-11-05
 
