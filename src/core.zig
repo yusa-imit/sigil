@@ -15,6 +15,7 @@ pub const Map = value.Map;
 pub const DuplicateKeyPolicy = value.DuplicateKeyPolicy;
 pub const tree = @import("core/tree.zig");
 pub const ValueTree = tree.ValueTree;
+pub const key_index = @import("core/key_index.zig");
 pub const diagnostics = @import("core/diagnostics.zig");
 pub const Diagnostics = diagnostics.Diagnostics;
 pub const DiagnosticsType = diagnostics.DiagnosticsType;

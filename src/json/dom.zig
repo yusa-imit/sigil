@@ -15,7 +15,8 @@
 //! count when the arena allows. Arena bytes are at most the sum of string and key raw lengths,
 //! plus 32 per array element, 48 per object member and 4 per container, plus block overhead.
 //! A duplicate key under `.last` leaves the replaced subtree in the arena, bounded by the input.
-//! Cost: two scans, and O(n^2) key compares per object (`Map.index_of` per member).
+//! Cost: two scans, and one search in a table of hashes per member (`core.key_index`). The table of
+//! an object with 16 members or more stays in the arena too, with at most 16 bytes per member.
 //!
 //! Every error return writes `diag` exactly once; success never does.
 
@@ -25,6 +26,7 @@ const scanner = @import("scanner.zig");
 const assert = std.debug.assert;
 const Allocator = std.mem.Allocator;
 const Diagnostics = core.Diagnostics;
+const KeyIndex = core.key_index.KeyIndex;
 const Map = core.Map;
 const Scanner = scanner.Scanner;
 const Token = scanner.Token;
@@ -193,6 +195,8 @@ fn count_children(
 const Frame = struct {
     array: []Value,
     map: Map,
+    /// Where the keys of `map` are.
+    keys: KeyIndex,
     is_object: bool,
     /// Elements written to `array`.
     fill: u32,
@@ -205,6 +209,7 @@ const Frame = struct {
 const frame_empty: Frame = .{
     .array = &.{},
     .map = .{ .entries = &.{}, .count = 0 },
+    .keys = .empty,
     .is_object = false,
     .fill = 0,
     .key = "",
@@ -246,6 +251,7 @@ const Builder = struct {
         frame.is_object = is_object;
         if (is_object) {
             frame.map = try builder.tree.new_map(size);
+            frame.keys = try .init(builder.arena, size);
         } else {
             frame.array = try builder.arena.alloc(Value, size);
         }
@@ -273,7 +279,7 @@ const Builder = struct {
         const frame = &builder.frames[builder.depth - 1];
         assert(frame.is_object);
         const key = try builder.make_text(token);
-        const slot = frame.map.index_of(key);
+        const slot = frame.keys.find(&frame.map, key);
         if (slot != null and builder.policy == .reject) return error.DuplicateKey;
         frame.key = key;
         frame.slot = slot;
@@ -298,8 +304,12 @@ const Builder = struct {
             frame.slot = null;
             return;
         }
-        // proof: `take_key` found the key absent and pass 1 sized the map by its key tokens.
-        frame.map.put(frame.key, value) catch unreachable;
+        // `take_key` found the key absent, and pass 1 sized the map by its key tokens. `Map.put`
+        // would compare the key with every other one.
+        assert(frame.map.count < frame.map.entries.len);
+        frame.map.entries[frame.map.count] = .{ .key = frame.key, .value = value };
+        frame.map.count += 1;
+        frame.keys.add(&frame.map);
     }
 
     /// A decoded copy of a `.key`/`.string` token, in the arena.

@@ -219,6 +219,27 @@ test "dom: last keeps the first position and the last value" {
     try expectEqual(@as(i64, 2), escaped.map.items()[0].value.int);
 }
 
+test "dom: a repeated key among 80,000 is found, and the others are not in its way" {
+    var text: std.Io.Writer.Allocating = .init(std.testing.allocator);
+    defer text.deinit();
+    const key_count = 80_000;
+    try text.writer.writeByte('{');
+    for (0..key_count) |number| try text.writer.print("\"key {d}\":{d},", .{ number, number });
+    const again = text.written().len;
+    try text.writer.print("\"key {d}\":-1}}", .{key_count - 1});
+
+    try expect_fail(text.written(), options_reject, error.DuplicateKey, 1, @intCast(again + 1));
+
+    var tree: ValueTree = undefined;
+    tree.init(std.testing.allocator);
+    defer tree.deinit();
+    const value = try parse_ok(&tree, text.written(), options_last);
+    try expectEqual(@as(u32, key_count), value.map.count);
+    try expectEqual(@as(i64, 0), value.map.items()[0].value.int);
+    try expectEqual(@as(i64, 40_000), value.map.items()[40_000].value.int);
+    try expectEqual(@as(i64, -1), value.map.items()[key_count - 1].value.int);
+}
+
 test "dom: the same key in different objects is not a duplicate" {
     var tree: ValueTree = undefined;
     tree.init(std.testing.allocator);
