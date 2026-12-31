@@ -1,5 +1,7 @@
 # Plan 007 — Phase 4AB: MessagePack and CBOR over core.Value
 
+Built for v0.6.0, and removed on 2026-12-31: see ADR 0006.
+
 ## Goal
 
 Make `sigil.msgpack` and `sigil.cbor` real: a decoder and an encoder per format over

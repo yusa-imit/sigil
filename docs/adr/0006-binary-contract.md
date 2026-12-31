@@ -1,6 +1,7 @@
 # ADR-0006 — the binary-format contract: MessagePack and CBOR over `core.Value`
 
-- Status: accepted
+- Status: withdrawn 2026-12-31. The code went with nobody to use it: synod chose a layout of its own
+  (its ADR-0011). `sigil_options.bytes` (§9) stays. The tag v0.7.0 has the rest.
 - Date: 2026-10-30
 - Plan item: `docs/plans/007-binary-formats.md` item 1 (design only)
 - Amends: `docs/PRD.md` §4.3 MessagePack and CBOR rows; replaces the `msgpack.zig` and `cbor.zig`

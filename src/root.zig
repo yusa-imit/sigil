@@ -26,8 +26,6 @@ pub const json = @import("json.zig");
 pub const path = @import("path.zig");
 pub const toml = @import("toml.zig");
 pub const yaml = @import("yaml.zig");
-pub const msgpack = @import("msgpack.zig");
-pub const cbor = @import("cbor.zig");
 pub const proto = @import("proto.zig");
 pub const csv = @import("csv.zig");
 pub const config = @import("config.zig");
@@ -52,7 +50,7 @@ test "release: no tagged module exposes a NotImplemented entry point" {
 }
 
 test "io convention: every format module puts `io` in the same parameter slot" {
-    const formats = .{ json, toml, yaml, msgpack, cbor, proto, csv };
+    const formats = .{ json, toml, yaml, proto, csv };
     inline for (formats) |module| {
         if (@hasDecl(module, "parseFile")) {
             const params = @typeInfo(@TypeOf(module.parseFile)).@"fn".param_types;

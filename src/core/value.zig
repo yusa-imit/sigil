@@ -35,7 +35,7 @@ pub const Value = union(enum) {
     map: Map,
 };
 
-/// A point in time or a civil date/time: TOML datetime (four kinds), CBOR tag 0/1 (`instant`).
+/// A point in time or a civil date/time: TOML datetime (four kinds).
 /// ADR 0005 section 2 gives the meaning of `seconds` and `offset_minutes` per kind.
 pub const Timestamp = struct {
     pub const Kind = enum(u8) { instant, local_datetime, local_date, local_time };
@@ -48,7 +48,7 @@ pub const Timestamp = struct {
     /// Sub-second part, `0..999_999_999` inclusive; 0 for `local_date`.
     nanoseconds: u32,
     /// UTC offset in minutes, `-1439..1439`. Null for every kind but `instant`, and for an
-    /// `instant` whose source carries no offset (CBOR tag 1).
+    /// `instant` whose source carries no offset.
     offset_minutes: ?i16,
 
     /// Asserts the per-kind invariants of ADR 0005 section 2. Programmer-error check: parsers
