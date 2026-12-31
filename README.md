@@ -56,7 +56,7 @@ exe.root_module.addImport("sigil", sigil.module("sigil"));
 ## Build
 
 ```bash
-zig build            # library + CLI
+zig build            # compile the library and its tests, also with -Dtarget=...
 zig build test       # unit tests
 zig build bench      # benchmarks
 zig build docs       # API docs → zig-out/docs
