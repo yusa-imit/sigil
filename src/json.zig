@@ -9,7 +9,7 @@
 //!
 //! `parseFile`/`stringifyFile` (in `json/file.zig`) carry the file-shaped signature every format
 //! module implements identically — see ADR 0001 as amended by ADR 0003 section 9. The parity
-//! test in `src/root.zig` holds toml/yaml/msgpack/cbor/proto/csv to this exact shape.
+//! test in `src/root.zig` holds toml/yaml/proto/csv to this exact shape.
 //!
 //! Ownership: every function allocates only from the `ValueTree` arena it is given (the writer
 //! allocates nothing). `parseFile`/`stringifyFile` allocate only from the caller's `arena` and

@@ -1,10 +1,10 @@
 //! core/timestamp — proleptic Gregorian civil date <-> days, and RFC 3339 / TOML datetime text
-//! <-> `Timestamp` (ADR 0005 section 2). Shared by every format that writes a datetime
-//! (TOML now, CBOR tag 0 later); format modules may not import each other, so it lives here.
+//! <-> `Timestamp` (ADR 0005 section 2). Any format that writes a datetime can use it: format
+//! modules may not import each other, so it lives here.
 //!
 //! Invariants: years are `0000..9999`; a parsed `Timestamp` satisfies `check_invariants`;
 //! `format(parse(text))` is the canonical spelling, and `parse(format(stamp))` returns `stamp`
-//! except for an `instant` with no offset (CBOR tag 1), which is spelled `Z` and reads back
+//! except for an `instant` with no offset, which is spelled `Z` and reads back
 //! with `offset_minutes == 0`.
 //! Allocation: none. Parsing is O(text.len); formatting writes at most `text_max` bytes into a
 //! caller buffer. Cost per call: a handful of integer divisions, no tables.

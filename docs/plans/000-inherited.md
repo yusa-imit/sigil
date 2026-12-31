@@ -36,8 +36,8 @@
 
 ## Phase 4 — Binary Formats
 
-- [x] 4A `msgpack/`
-- [x] 4B `cbor/`
+- [x] 4A `msgpack/`, removed on 2026-12-31 (ADR 0006)
+- [x] 4B `cbor/`, removed with it
 - [ ] 4C `proto/`
 - [ ] 4D `csv/`
 

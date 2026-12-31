@@ -11,6 +11,8 @@ All notable changes to this project are documented in this file. The format foll
 - The program `sigil`, which could print the version of the library and nothing else. `zig build`
   compiles the library with its tests now, so `zig build -Dtarget=...` checks all of it for a machine
   that is not at hand.
+- `sigil.msgpack` and `sigil.cbor`. They were for the messages of synod, which has a layout of its own
+  (its ADR-0011), and nobody else uses them. The tag v0.7.0 has them, with their test vectors.
 
 ## [0.7.0] - 2026-12-27
 

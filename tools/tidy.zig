@@ -181,7 +181,7 @@ fn isMainZig(path: []const u8) bool {
 /// path rooted here is a serialized wire/file format type and may never
 /// declare a `usize` field, since its width varies across build targets.
 const wire_format_names = [_][]const u8{
-    "json", "toml", "yaml", "msgpack", "cbor", "proto", "csv",
+    "json", "toml", "yaml", "proto", "csv",
 };
 
 const wire_format_path_buf_len: usize = 32;
