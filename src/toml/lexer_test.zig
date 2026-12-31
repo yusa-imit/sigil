@@ -321,6 +321,25 @@ test "lexer: every scan error is provoked with its line and column" {
     try expect_failure("# \xff", .value, error.InvalidUtf8, 1, 3);
 }
 
+test "lexer: a string that is not closed on its line is not called a control character" {
+    const Case = struct { input: []const u8, message: []const u8 };
+    const not_closed = "string has no closing quote on its line";
+    const control = "unescaped control character";
+    const cases = [_]Case{
+        .{ .input = "\"zig build\ntimeout = 5\n", .message = not_closed },
+        .{ .input = "'zig build\r\ntimeout = 5\r\n", .message = not_closed },
+        .{ .input = "\"a\rb\"", .message = control },
+        .{ .input = "\"a\x07b\"", .message = control },
+        .{ .input = "\"\"\"a\n\rb\"\"\"", .message = control },
+        .{ .input = "# a\rb\n", .message = control },
+    };
+    for (cases) |case| {
+        var diag = Diagnostics.init(0, 0, "untouched", null);
+        try std.testing.expectError(error.ControlCharacter, lex_all(case.input, .value, &diag));
+        try expectEqualStrings(case.message, diag.message());
+    }
+}
+
 test "lexer: the earliest fault of a string wins" {
     try expect_failure("\"\xff\\q\"", .value, error.InvalidUtf8, 1, 2);
     try expect_failure("\"\\q\xff\"", .value, error.InvalidEscape, 1, 2);

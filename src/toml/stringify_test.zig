@@ -142,6 +142,73 @@ test "stringify: a null optional is Unrepresentable and names its key path" {
     try testing.expectEqual(core.diagnostics.position_none, diag.line);
 }
 
+const Job = struct {
+    name: []const u8,
+    note: ?[]const u8 = null,
+    limits: ?struct { cpu: u8, memory: ?u32 = null } = null,
+    icon: ?[]const u8 = null,
+    retries: ?u8 = 3,
+
+    pub const sigil_options = .{ .bytes = .{"icon"} };
+};
+const Plan = struct { owner: ?[]const u8 = null, jobs: []const Job, first: ?Job = null };
+
+test "stringify: a null field with the default null is left out and reads back as null" {
+    const jobs = [_]Job{
+        .{ .name = "a" },
+        .{ .name = "b", .note = "n", .limits = .{ .cpu = 2 }, .retries = 1 },
+    };
+    var tree: ValueTree = undefined;
+    tree.init(testing.allocator);
+    defer tree.deinit();
+
+    var aw: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer aw.deinit();
+
+    var diag = fresh_diag();
+    try toml.stringify(Plan, &tree, &aw.writer, .{ .jobs = &jobs }, write_options, &diag);
+    try testing.expectEqual(sentinel_line, diag.line);
+    try testing.expectEqualStrings(
+        \\[[jobs]]
+        \\name = "a"
+        \\retries = 3
+        \\
+        \\[[jobs]]
+        \\name = "b"
+        \\note = "n"
+        \\limits = { cpu = 2 }
+        \\retries = 1
+        \\
+    , aw.written());
+
+    var read: ValueTree = undefined;
+    read.init(testing.allocator);
+    defer read.deinit();
+
+    const gpa = testing.allocator;
+    const got = try toml.parse(Plan, gpa, &read, aw.written(), parse_options, &diag);
+    try testing.expectEqualDeep(Plan{ .jobs = &jobs }, got);
+}
+
+test "stringify: a null whose field has another default is Unrepresentable" {
+    const jobs = [_]Job{.{ .name = "a", .retries = null }};
+    var tree: ValueTree = undefined;
+    tree.init(testing.allocator);
+    defer tree.deinit();
+
+    var aw: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer aw.deinit();
+
+    var diag = fresh_diag();
+    const plan: Plan = .{ .jobs = &jobs };
+    const result = toml.stringify(Plan, &tree, &aw.writer, plan, write_options, &diag);
+    try testing.expectError(error.Unrepresentable, result);
+    try testing.expectEqualStrings(
+        "jobs[0].retries: null cannot be written as TOML",
+        diag.message(),
+    );
+}
+
 test "stringify: a type that is not a table is RootNotTable" {
     var tree: ValueTree = undefined;
     tree.init(testing.allocator);

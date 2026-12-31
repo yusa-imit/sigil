@@ -89,6 +89,9 @@ pub const Context = struct {
     /// Null from `parse`. `parse_traced` sets it: the first message write copies the live path
     /// into it, because `parse_child` unwinds `path` on the way out (ADR 0003 section 8).
     trace: ?*Path,
+    /// Set by `stringify_without_null`: a struct field that is null and has the default `null`
+    /// gets no entry in its map.
+    omit_null: bool,
 
     /// Initializes `context` in place: depth 0, nothing written.
     /// Precondition: `path` is empty.
@@ -102,6 +105,7 @@ pub const Context = struct {
             .depth = 0,
             .diag_written = false,
             .trace = null,
+            .omit_null = false,
         };
         assert(context.depth == 0);
     }

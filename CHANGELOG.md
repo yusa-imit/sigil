@@ -19,6 +19,12 @@ All notable changes to this project are documented in this file. The format foll
 - `json.parse_value` compared each key of an object with all keys before it, so the time grew with the
   square of the number of keys. An object with 1,000 keys takes 0.3 ms and not 4.8, and one with
   80,000 keys 32 ms and not 36 seconds. A small object, with 10 keys, takes a sixth less.
+- `toml.stringify` refused a struct that has a null field (`Unrepresentable`). A null field with the
+  default `null` is left out now, and reads back as null. A null that would not read back is refused as
+  before: that of a field with no default or another one, and one in an array, a map or a union.
+- A TOML string that is not closed on its line was reported as "unescaped control character", for the
+  newline. The message is "string has no closing quote on its line". The error is `ControlCharacter` as
+  before.
 
 ## [0.7.0] - 2026-12-27
 
