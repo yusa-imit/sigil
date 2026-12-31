@@ -14,6 +14,12 @@ All notable changes to this project are documented in this file. The format foll
 - `sigil.msgpack` and `sigil.cbor`. They were for the messages of synod, which has a layout of its own
   (its ADR-0011), and nobody else uses them. The tag v0.7.0 has them, with their test vectors.
 
+### Fixed
+
+- `json.parse_value` compared each key of an object with all keys before it, so the time grew with the
+  square of the number of keys. An object with 1,000 keys takes 0.3 ms and not 4.8, and one with
+  80,000 keys 32 ms and not 36 seconds. A small object, with 10 keys, takes a sixth less.
+
 ## [0.7.0] - 2026-12-27
 
 ### Changed
