@@ -334,9 +334,21 @@ fn message_of(input: []const u8, err: ScanError, offset: u32) []const u8 {
             "unexpected character",
         error.InvalidEscape => "invalid escape sequence",
         error.LoneSurrogate => "surrogate code point in escape",
-        error.ControlCharacter => "unescaped control character",
+        error.ControlCharacter => if (is_line_end_at(input, offset))
+            "string has no closing quote on its line"
+        else
+            "unescaped control character",
         error.InvalidUtf8 => "invalid UTF-8",
     };
+}
+
+/// True where a line ends. As a `ControlCharacter` that is always a single-line string that is not
+/// closed: a comment ends before it, and a multi-line string takes it as data.
+fn is_line_end_at(input: []const u8, offset: u32) bool {
+    assert(offset <= input.len);
+    const rest = input[offset..];
+    assert(rest.len <= input.len);
+    return std.mem.startsWith(u8, rest, "\n") or std.mem.startsWith(u8, rest, "\r\n");
 }
 
 fn string_kind(quote: u8, multiline: bool) Kind {

@@ -45,6 +45,25 @@ pub fn stringify(
     return stringify_value(T, &context, &value);
 }
 
+/// `stringify` for a format that has no null. A struct field that is null and has the default
+/// `null` is left out: a parse gives the default for a field that is not there, so the value reads
+/// back as it was. Every other null stays in the tree as `.null`, for the writer to refuse.
+pub fn stringify_without_null(
+    comptime T: type,
+    tree: *ValueTree,
+    value: T,
+    diag: *Diagnostics,
+) StringifyError!Value {
+    var path: Path = undefined;
+    path.init();
+    var context: Context = undefined;
+    context.init(tree, diag, &path);
+    context.omit_null = true;
+    assert(context.depth == 0);
+    assert(!context.diag_written);
+    return stringify_value(T, &context, &value);
+}
+
 /// The same conversion under a caller's `Context`: the path and the depth continue where they
 /// are. Does not push a path segment of its own; `Context.stringify_child` does.
 /// Precondition: `context.path.count <= context.depth <= nesting_max`.
@@ -227,18 +246,41 @@ fn stringify_struct(comptime T: type, context: *Context, value: *const T) String
     const table = comptime options.resolve(T);
     const info = @typeInfo(T).@"struct";
     var map = try context.tree.new_map(info.field_names.len);
-    inline for (info.field_names, info.field_types, table.entries) |name, Field, entry| {
+    inline for (
+        info.field_names,
+        info.field_types,
+        info.field_attrs,
+        table.entries,
+    ) |name, Field, attrs, entry| {
         const segment: context_mod.Segment = .{ .key = entry.wire_name };
         const field_ptr = &@field(value.*, name);
-        const item = if (entry.is_bytes)
-            try context.stringify_bytes_child(Field, segment, field_ptr)
-        else
-            try context.stringify_child(Field, segment, field_ptr);
-        // proof: capacity is the field count and `options.resolve` made the wire names unique.
-        map.put(entry.wire_name, item) catch unreachable;
+        const default = comptime attrs.defaultValue(Field);
+        if (!is_left_out(Field, default, context, field_ptr)) {
+            const item = if (entry.is_bytes)
+                try context.stringify_bytes_child(Field, segment, field_ptr)
+            else
+                try context.stringify_child(Field, segment, field_ptr);
+            // proof: capacity is the field count and `options.resolve` made the names unique.
+            map.put(entry.wire_name, item) catch unreachable;
+        }
     }
-    assert(map.count == info.field_names.len);
+    assert(map.count <= info.field_names.len);
+    assert(map.count == info.field_names.len or context.omit_null);
     return .{ .map = map };
+}
+
+/// True for a null field that a parse gives back when the text does not have it.
+fn is_left_out(
+    comptime Field: type,
+    comptime default: ?Field,
+    context: *const Context,
+    value: *const Field,
+) bool {
+    assert(context.depth <= nesting_max);
+    if (!context.omit_null) return false;
+    if (@typeInfo(Field) != .optional) return false;
+    const declared = default orelse return false;
+    return declared == null and value.* == null;
 }
 
 /// A tagged union, externally tagged: a void variant is its wire tag as a `.string`, any other

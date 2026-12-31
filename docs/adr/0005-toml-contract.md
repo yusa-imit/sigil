@@ -242,10 +242,14 @@ is `eql` for every tree the writer accepts.
 - Iteration uses an explicit bounded stack (`depth_max`); the writer allocates nothing.
 - As built (plan 006 item 9): a blank line precedes every header that is not the first output;
   a table with only sub-tables still gets its own `[a]` line. Inline containers count against
-  `depth_max` with the header-form ones. A refused `.null` includes a `null` optional that
-  `reflect.stringify` produced, so `toml.stringify(T)` of a struct with an unset optional is
-  `Unrepresentable` at that field; omitting unset optionals is a `reflect` option, not a writer
-  rule. Float text is `core.number.format_float`, shared with `json/writer`.
+  `depth_max` with the header-form ones. Float text is `core.number.format_float`, shared with
+  `json/writer`.
+- **Null fields.** The writer refuses every `.null`; leaving fields out is a `reflect` option
+  (`stringify_without_null`), which `toml.stringify(T)` uses. It leaves out a struct field that is
+  null and has the default `null`, because a parse of the text gives that field null again. A
+  null field with no default, or with another one, stays and is `Unrepresentable` at that field:
+  without it the text would not parse as `T`, or would give another value. So is a null in an
+  array, in a map or in a union. Until 0.7.0 every null field was `Unrepresentable`.
 
 ### 9. The toml-test runner (g)
 

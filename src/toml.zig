@@ -121,6 +121,8 @@ pub fn write_value(
 /// Writes `value` as TOML text: `reflect.stringify` into `tree`, then the writer. Nothing is
 /// written to `w` when the conversion fails; the tree holds the converted copy until
 /// `tree.deinit()`. `T` must map to a table (a struct or a map), else `RootNotTable`.
+/// TOML has no null: a null field with the default `null` is left out, and any other null is
+/// `Unrepresentable`.
 /// Preconditions: `tree` was initialized; `1 <= options.depth_max <= nesting_max`.
 pub fn stringify(
     comptime T: type,
@@ -132,7 +134,7 @@ pub fn stringify(
 ) StringifyError!void {
     assert(options.depth_max >= 1);
     assert(options.depth_max <= core.value.nesting_max);
-    const converted = try reflect.stringify.stringify(T, tree, value, diag);
+    const converted = try reflect.stringify.stringify_without_null(T, tree, value, diag);
     return write_value(w, converted, options, diag);
 }
 

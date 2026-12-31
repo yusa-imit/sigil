@@ -241,8 +241,9 @@ pub const sigil_options = .{
   `0:0:` prefix in a message means reflect produced it directly.
 - Stringify copies strings, so a stringified `Value` never aliases the caller's `T`. The cost
   is one `memcpy` per string on a path that Phase 2D bypasses for speed.
-- TOML has no null. Fields that may be null in TOML documents should declare `= null`,
-  because the Phase 3 writer drops `.null` entries.
+- TOML has no null. Fields that may be null in TOML documents should declare `= null`:
+  `toml.stringify` leaves those out when they are null (ADR 0005 section 8), and refuses the
+  others.
 - `deny_unknown_fields` defaults on, so an older binary rejects a newer config that has extra
   keys until the type opts out. This is intended.
 - std containers other than `array_hash_map.String` are not recognised. For example,
