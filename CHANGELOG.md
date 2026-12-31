@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Removed
+
+- The program `sigil`, which could print the version of the library and nothing else. `zig build`
+  compiles the library with its tests now, so `zig build -Dtarget=...` checks all of it for a machine
+  that is not at hand.
+
 ## [0.7.0] - 2026-12-27
 
 ### Changed

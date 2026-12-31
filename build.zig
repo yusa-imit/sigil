@@ -4,13 +4,14 @@ const std = @import("std");
 /// for Zig
 ///
 /// Steps:
-///   zig build            — build library + CLI
+///   zig build            — compile the library and its tests, for any -Dtarget
 ///   zig build test       — run all unit tests
 ///   zig build bench      — run benchmarks (always built with .fast)
 ///   zig build docs       — generate API docs into zig-out/docs
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
-    const optimize = b.standardOptimizeOption(.{});
+    // Nothing here uses it, but a project that depends on this one passes it.
+    _ = b.standardOptimizeOption(.{});
 
     // Public library module — consumers `@import("sigil")`
     const mod = b.addModule("sigil", .{
@@ -18,36 +19,15 @@ pub fn build(b: *std.Build) void {
         .target = target,
     });
 
-    // CLI executable (diagnostics, version, small utilities)
-    const exe = b.addExecutable(.{
-        .name = "sigil",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = target,
-            .optimize = optimize,
-            .imports = &.{
-                .{ .name = "sigil", .module = mod },
-            },
-        }),
-    });
-    b.installArtifact(exe);
-
-    const run_step = b.step("run", "Run the CLI");
-    const run_cmd = b.addRunArtifact(exe);
-    run_step.dependOn(&run_cmd.step);
-    run_cmd.step.dependOn(b.getInstallStep());
-    run_cmd.addPassthruArgs();
-
-    // Tests
+    // Tests. There is no program to install: `zig build` compiles them, and with them all of the
+    // library, so that `zig build -Dtarget=...` checks it for a machine that is not at hand.
     const mod_tests = b.addTest(.{ .root_module = mod });
+    b.getInstallStep().dependOn(&mod_tests.step);
     const run_mod_tests = b.addRunArtifact(mod_tests);
     // `json/suite_test.zig` reads the vendored corpus under `tests/json/` relative to the root.
     run_mod_tests.setCwd(b.path("."));
-    const exe_tests = b.addTest(.{ .root_module = exe.root_module });
-    const run_exe_tests = b.addRunArtifact(exe_tests);
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&run_mod_tests.step);
-    test_step.dependOn(&run_exe_tests.step);
 
     addTidyStep(b, test_step);
     addCompileErrorTests(b, test_step, mod, target);
